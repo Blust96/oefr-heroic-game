@@ -23,6 +23,8 @@ const config: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    // fullscreen the page's #game, so the rotate prompt inside it stays visible
+    fullscreenTarget: "game",
   },
   // two thumbs on the twin sticks, plus a spare for the swap button
   input: { activePointers: 3 },

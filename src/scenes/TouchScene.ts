@@ -130,6 +130,13 @@ export class TouchScene extends Phaser.Scene {
     this.input.on(E.POINTER_MOVE, this.onMove, this);
     this.input.on(E.POINTER_UP, this.onUp, this);
     this.input.on(E.POINTER_UP_OUTSIDE, this.onUp, this);
+
+    // most browsers only lock the orientation while fullscreen
+    const lock = () => this.scale.lockOrientation("landscape");
+    this.scale.on(Phaser.Scale.Events.ENTER_FULLSCREEN, lock);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.scale.off(Phaser.Scale.Events.ENTER_FULLSCREEN, lock),
+    );
   }
 
   private swapRect(): Phaser.Geom.Rectangle {
@@ -163,6 +170,10 @@ export class TouchScene extends Phaser.Scene {
   }
 
   private onUp(p: Phaser.Input.Pointer): void {
+    // the first tap takes the phone fullscreen: browsers only allow it when a touch ends.
+    // The iPhone browser has no fullscreen, there "Add to Home Screen" does it instead.
+    if (p.wasTouch && this.scale.fullscreen.available && !this.scale.isFullscreen)
+      this.scale.startFullscreen();
     for (const s of [this.moveStick, this.aimStick]) if (s.pointerId === p.id) s.release();
   }
 
