@@ -22,7 +22,6 @@ import {
 } from "./sprites/combat.mjs";
 import { hex, Img, sheet } from "./sprites/core.mjs";
 import {
-  golem,
   mazoutor,
   mudGlob,
   mudPuddle,
@@ -72,7 +71,6 @@ const SHEETS = {
       frame: [32, 32],
       normal: "sprite",
     },
-    golem: { img: frames(4, golem), frame: [40, 40], normal: "sprite" },
     rouilleux: { img: frames(4, rouilleux), frame: [32, 32], normal: "sprite" },
     mazoutor: { img: frames(2, mazoutor), frame: [64, 64], normal: "sprite" },
     "mud-glob": { img: frames(2, mudGlob), frame: [16, 16] },

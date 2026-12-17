@@ -132,48 +132,6 @@ export function tarTrail() {
   return g;
 }
 
-// Charbon: les Golems de Suie, slow and tough.
-// 40x40 frame: drawn in the original 32x32 layout, scaled by S around the feet.
-export function golem(f) {
-  const g = new Img(40, 40);
-  const S = 1.25;
-  const X = (v) => 20 + (v - 16) * S;
-  const Y = (v) => 36 + (v - 28) * S;
-  const L = (v) => Math.round(v * S);
-  const b = f % 2 ? -1 : 0;
-  const ll = f === 1 ? 2 : 0;
-  const rl = f === 3 ? 2 : 0;
-  g.rect(X(10), Y(22 - ll), L(5), L(6), P.coalMid);
-  g.rect(X(18), Y(22 - rl), L(5), L(6), P.coalMid);
-  g.ellipse(X(16), Y(16 + b), 9 * S, 7.5 * S, P.coalMid);
-  g.ellipse(X(16), Y(8.5 + b), 6 * S, 4.5 * S, P.coalMid);
-  g.ellipse(X(5.5), Y(17 + b + (f === 3 ? -1 : 0)), 3.5 * S, 5 * S, P.coalMid);
-  g.ellipse(X(26.5), Y(17 + b + (f === 1 ? -1 : 0)), 3.5 * S, 5 * S, P.coalMid);
-  g.shade(P.coalMid, P.coalLight, P.coal, 2);
-  // facets
-  g.line(X(10), Y(12 + b), X(13), Y(10 + b), P.coalLight);
-  g.line(X(19), Y(20 + b), X(22), Y(18 + b), P.coal);
-  // glowing cracks
-  g.line(X(12), Y(13 + b), X(14), Y(17 + b), P.ember);
-  g.line(X(14), Y(17 + b), X(12), Y(20 + b), P.ember);
-  g.line(X(20), Y(12 + b), X(19), Y(16 + b), P.ember);
-  g.line(X(19), Y(16 + b), X(21), Y(19 + b), P.ember);
-  g.set(X(14), Y(17 + b), P.emberLight);
-  g.set(X(19), Y(16 + b), P.emberLight);
-  // eyes and frown
-  g.rect(X(12), Y(8 + b), L(3), 1, P.emberLight);
-  g.rect(X(17), Y(8 + b), L(3), 1, P.emberLight);
-  g.set(X(12), Y(7 + b), P.coal);
-  g.set(X(19), Y(7 + b), P.coal);
-  g.rect(X(14), Y(11 + b), L(4), 1, P.ember);
-  g.outline(P.ink);
-  // blinding soot puffs
-  const sm = withAlpha(P.smoke, 170);
-  g.disc(X(23 + f), Y(3 - (f % 2)), (1.6 + f * 0.3) * S, sm);
-  g.disc(X(26 + f * 0.5), Y(1), S, withAlpha(P.smoke, 110));
-  return g;
-}
-
 // Fioul: les Rouilleux, leaking machines that target defenses
 export function rouilleux(f) {
   const g = new Img(32, 32);
