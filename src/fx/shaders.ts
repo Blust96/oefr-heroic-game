@@ -6,6 +6,17 @@ import Phaser from "phaser";
 
 type SetUniform = (name: string, value: unknown) => void;
 
+// Phones really run mediump as 16-bit floats (max 65504, ~3 digits), unlike
+// desktop GPUs: the hashes below overflow to NaN there and draw black. Ask for
+// highp wherever the GPU has it, which is nearly every phone today.
+const PRECISION = /* glsl */ `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
+
 const NOISE = /* glsl */ `
 float hash (vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise (vec2 p)
@@ -32,7 +43,7 @@ float fbm (vec2 p)
 
 const TAR_POOL_FRAG = /* glsl */ `
 #pragma phaserTemplate(shaderName)
-precision mediump float;
+${PRECISION}
 uniform float uTime;
 uniform float uSeed;
 uniform vec2 uSize;
@@ -89,7 +100,7 @@ export function addTarPool(
 
 const FOG_FRAG = /* glsl */ `
 #pragma phaserTemplate(shaderName)
-precision mediump float;
+${PRECISION}
 uniform float uTime;
 uniform float uAlpha;
 uniform vec2 uSize;
@@ -142,7 +153,7 @@ export function addFog(
 
 const WATER_FRAG = /* glsl */ `
 #pragma phaserTemplate(shaderName)
-precision mediump float;
+${PRECISION}
 uniform float uTime;
 uniform vec2 uSize;
 uniform vec2 uFall;
@@ -206,7 +217,7 @@ export function addWater(
 
 const SKY_FRAG = /* glsl */ `
 #pragma phaserTemplate(shaderName)
-precision mediump float;
+${PRECISION}
 uniform float uTime;
 uniform vec2 uSize;
 varying vec2 outTexCoord;
@@ -253,7 +264,7 @@ export function addSky(scene: Phaser.Scene, w: number, h: number): Phaser.GameOb
 
 const GRADE_FRAG = /* glsl */ `
 #pragma phaserTemplate(shaderName)
-precision mediump float;
+${PRECISION}
 uniform sampler2D uMainSampler;
 uniform vec2 uResolution;
 uniform float uTime;
@@ -272,7 +283,9 @@ void main ()
     vec3 col = vec3(texture2D(uMainSampler, uv + off).r, c.g, texture2D(uMainSampler, uv - off).b);
     float l = dot(col, vec3(0.299, 0.587, 0.114));
     col = mix(col * vec3(0.9, 0.94, 1.14), col * vec3(1.08, 1.0, 0.88), smoothstep(0.15, 0.75, l));
-    float g = hash(floor(uv * uResolution) + floor(uTime * 24.0) * 7.31) - 0.5;
+    // wrapped so the hash input stays small, even with mediump and a long session
+    vec2 cell = mod(floor(uv * uResolution), 256.0) + mod(floor(uTime * 24.0), 31.0) * 7.31;
+    float g = hash(cell) - 0.5;
     col += g * uGrain * (1.0 - l * 0.6);
     col = mix(col, uFlashColor * c.a, uFlash);
     gl_FragColor = vec4(col, c.a);
