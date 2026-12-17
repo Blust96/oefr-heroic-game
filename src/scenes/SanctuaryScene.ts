@@ -5,6 +5,7 @@ import { addSky, addWater } from "../fx/shaders";
 import { Shadows } from "../fx/shadows";
 import { createMoveKeys, facing, readMove, type Dir, type MoveKeys } from "../input";
 import { FX, PLANT, PROP, TILE, TILE_SIZE as T, VILLAGE } from "../sprites";
+import { onResize } from "../layout";
 import { HINT_FONT, UI_FONT } from "../ui";
 import type { TouchBinding, TouchScene } from "./TouchScene";
 
@@ -147,15 +148,11 @@ export class SanctuaryScene extends Phaser.Scene {
 
     this.add.text(8, 6, "Le Sanctuaire", UI_FONT).setScrollFactor(0).setDepth(10_000);
     this.hint = this.add
-      .text(
-        this.scale.width - 8,
-        this.scale.height - 6,
-        "WASD/ZQSD : bouger · T : stade de l'Arbre-Mère · TAB : Faille Noire",
-        HINT_FONT,
-      )
+      .text(0, 0, "WASD/ZQSD : bouger · T : stade de l'Arbre-Mère · TAB : Faille Noire", HINT_FONT)
       .setOrigin(1, 1)
       .setScrollFactor(0)
       .setDepth(10_000);
+    onResize(this, () => this.hint.setPosition(this.scale.width - 8, this.scale.height - 6));
     this.cameras.main.fadeIn(600, 16, 0, 48);
   }
 

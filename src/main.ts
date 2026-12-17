@@ -5,8 +5,10 @@ import { HudScene } from "./scenes/HudScene";
 import { SanctuaryScene } from "./scenes/SanctuaryScene";
 import { TouchScene } from "./scenes/TouchScene";
 
-// Low-res pixel-art canvas (20 x ~11 tiles of 32px), scaled up to fit the window.
-// The camera scrolls over bigger rooms.
+// Low-res pixel-art canvas, 360px tall and as wide as the window allows (at least 640):
+// EXPAND grows the game size to the window's shape, so a phone shows no black bars.
+// The camera scrolls over bigger rooms, and scenes lay their interface out from
+// scale.width / scale.height (see src/layout.ts).
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: "game",
@@ -21,7 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
   },
   scale: {
-    mode: Phaser.Scale.FIT,
+    mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
     // fullscreen the page's #game, so the rotate prompt inside it stays visible
     fullscreenTarget: "game",
