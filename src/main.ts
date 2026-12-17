@@ -1,13 +1,20 @@
 import Phaser from "phaser";
 import { BootScene } from "./scenes/BootScene";
 import { GameScene } from "./scenes/GameScene";
+import { HudScene } from "./scenes/HudScene";
+import { SanctuaryScene } from "./scenes/SanctuaryScene";
 
+// Low-res pixel-art canvas (20 x ~11 tiles of 32px), scaled up to fit the window.
+// The camera scrolls over bigger rooms.
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: "game",
-  width: 1280,
-  height: 720,
-  backgroundColor: "#1d1d2b",
+  width: 640,
+  height: 360,
+  pixelArt: true,
+  // torches, the Graine-Lumière, enemies and pooled flashes share these
+  render: { maxLights: 24 },
+  backgroundColor: "#100030",
   physics: {
     default: "arcade",
     arcade: { gravity: { x: 0, y: 0 }, debug: false },
@@ -16,7 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, GameScene],
+  scene: [BootScene, GameScene, SanctuaryScene, HudScene],
 };
 
 export default new Phaser.Game(config);

@@ -7,15 +7,15 @@ Machine-readable tokens: [`tokens.json`](./tokens.json)
 
 Coral has no primitive / semantic / component tiers. It is a single flat layer of theme tokens in seven categories:
 
-| Category | Path | Notes |
-| --- | --- | --- |
-| Colour, background | `colors.background.<group>[.<variant>].<step>` | Surfaces |
-| Colour, contents | `colors.contents.<group>[.<variant>].<step>` | Foreground on the matching background; each background has a contents counterpart |
-| Spacing | `spacing.<size>` | `none` to `xxxl`, 1rem = 10px |
-| Typography | `typography.<style>` | font size / weight / line height |
-| Border | `borderRadius.base`, `borderWidth.base` | 12px, 2px |
-| Animation | `animation.duration`, `animation.easing` | 200ms, `cubic-bezier(0.4, 0, 0.2, 1)` |
-| Breakpoints | `breakpoints.<size>` | `xs` 400 to `xl` 1280 |
+| Category           | Path                                           | Notes                                                                             |
+| ------------------ | ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| Colour, background | `colors.background.<group>[.<variant>].<step>` | Surfaces                                                                          |
+| Colour, contents   | `colors.contents.<group>[.<variant>].<step>`   | Foreground on the matching background; each background has a contents counterpart |
+| Spacing            | `spacing.<size>`                               | `none` to `xxxl`, 1rem = 10px                                                     |
+| Typography         | `typography.<style>`                           | font size / weight / line height                                                  |
+| Border             | `borderRadius.base`, `borderWidth.base`        | 12px, 2px                                                                         |
+| Animation          | `animation.duration`, `animation.easing`       | 200ms, `cubic-bezier(0.4, 0, 0.2, 1)`                                             |
+| Breakpoints        | `breakpoints.<size>`                           | `xs` 400 to `xl` 1280                                                             |
 
 Colour groups: `base`, `primary`, `secondary`, `tertiary`, `actions` (`success`, `warning`, `error`, `information`), `data`.
 

@@ -9,6 +9,63 @@ This project uses **Phaser 4**, not Phaser 3. Many Phaser 3 APIs (`preFX`, `post
 - Before writing Phaser code, load the `phaser4-core` skill, then the skill for the task (e.g. `physics-arcade`, `tweens`, `scenes`).
 - Skills live in `.claude/skills/` and are copied from `node_modules/phaser/skills`. Don't edit them by hand: after upgrading Phaser, run `pnpm skills:sync`.
 
+## Project layout
+
+- `src/scenes/`: one class per Scene. `Boot` loads assets and anims, `Game` (La Faille Noire), `Sanctuary` (the village), `Hud` (UI on its own camera, launched by `Game`).
+- `src/arena.ts`: builds the Faille Noire level. Level code lives outside the Scene, which keeps the game rules.
+- `src/fx/`: rendering helpers. `render.ts` (`isWebGL`, `lit`, `addCameraFx`), `shaders.ts` (GLSL objects and the grade filter), `shadows.ts` (blob shadows).
+- `src/autotile.ts`: 3/4-view wall tops and contact shadows, shared by the arena and the village.
+- `src/sprites.ts`: loading, frame constants and animations. `src/input.ts`: movement keys. `src/ui.ts`: text styles.
+- Open the village directly with `?scene=Sanctuary`.
+
+## Good practice
+
+### Phaser 4
+
+- **WebGL guard:** lighting, filters, shaders and PointLights are WebGL only, and `Phaser.AUTO` can fall back to Canvas.
+  - Light objects with `lit(obj)` rather than calling `setLighting(true)`.
+  - Add camera effects with `addCameraFx`.
+  - Check `isWebGL(scene)` before `this.lights.addLight`, `this.add.pointlight` or `this.add.shader`.
+  - Give a Canvas fallback when the object matters to gameplay, such as the tar pools.
+- **Lights:**
+  - Call `this.lights.enable().setAmbientColor(...)` in `create()`. Without it, lit objects render black.
+  - Stay within `render.maxLights` (24, in `src/main.ts`). Prefer a raised ambient colour and cheap `pointlight` glows over many real lights.
+- **Events:** use event constants (`Phaser.Input.Keyboard.Events.KEY_DOWN + "TAB"`, `Phaser.Scenes.Events.SHUTDOWN`), never raw strings.
+- **Scene state and cleanup:**
+  - Scenes restart (`scene.restart()`, TAB between scenes), so reset all state at the top of `create()`, not in field initialisers.
+  - Remove listeners and stop launched scenes on `SHUTDOWN`.
+  - Register shared render nodes once per game (`registerShaders` checks `hasNode`).
+- **Shaders:**
+  - `outTexCoord.y` is 0 at the bottom.
+  - Output premultiplied alpha.
+  - Declare `precision mediump float;`.
+  - Set every uniform yourself, including time from `game.loop.getDuration()`.
+- **Pooling:** pool frequent objects (seeds and oil shots in Arcade groups, flashes in a light pool) and reuse burst emitters with `explode()` instead of creating new ones.
+
+### 3/4 view and depth
+
+- **Depth order:** depth is the y of an object's feet: `setDepth(y + offset)`, updated each frame for moving actors. Floor tiles sit at 0, decals and shadows at 1–3. Overlays sit at 8000–9500: fog and sky at 8800, particles in the air, the HUD text at 10000.
+- **Walls:** a wall block draws at the y of its bottom edge. Colliders on wall tops facing the floor are tucked 14 px, so actors can walk behind them.
+- **Shadows:** actors get a blob shadow from `Shadows`, not one baked into their sprite. Large static scenery, such as the trees and the windmill, can keep a baked one.
+- **Lighting stays consistent per scene:** the arena is lit by torches and the Graine-Lumière, the village by a sun that follows the camera. Shadows lean away from that light.
+
+### Code
+
+- TypeScript is strict (`noUncheckedIndexedAccess`, `noUnusedLocals`). Avoid `any`, and cast Phaser callback arguments to the precise type.
+- Keep tuning data (enemy stats, layouts, colours) in typed constant tables at the top of a file, with a short comment for each.
+- Comments explain why, or describe the game design, not what the next line does.
+- Game text is in French, with the setting's names (Constantine, Graine-Lumière, Sève, ...). Code and comments are in English.
+- Use seeded randomness (`Phaser.Math.RandomDataGenerator` with a fixed seed) for level dressing, so layouts stay stable between runs.
+- Don't leave dead code, unused exports or unused assets behind. When removing a sheet or frame, update the generator and `src/sprites.ts` together.
+- Run `pnpm check` before calling a change done. For visual changes, also look at the running game.
+
+## Sprites
+
+All art is drawn in code: `scripts/sprites/<type>.mjs` (characters, enemies, combat, tiles, props, scenery, fx) draws it, and `scripts/generate-sprites.mjs` lists every sheet.
+
+- `pnpm sprites` writes `public/assets/sprites/<type>/<key>.png` (plus `<key>_n.png` normal maps), `src/sheets.gen.ts` (the table the game loads) and `resources/sprites-preview.png`. Never edit these outputs by hand.
+- Frame indexes (`TILE`, `WALL`, `DECOR`, ...) live in `src/sprites.ts` and must follow the frame order in the generator.
+
 ## Commands
 
 - `pnpm dev`: dev server on http://localhost:8080
