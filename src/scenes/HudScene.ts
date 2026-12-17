@@ -54,6 +54,8 @@ export class HudScene extends Phaser.Scene {
   private choice: Phaser.GameObjects.Container | null = null;
   private fiche: Phaser.GameObjects.Container | null = null;
   private pending: [string, number] | null = null;
+  /** False until create() has run: Game calls in right after launching, before it does. */
+  private ready = false;
   private soundRect = new Phaser.Geom.Rectangle();
 
   constructor() {
@@ -65,6 +67,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.ready = false;
     this.icons = [];
     this.keys = [];
     this.choice = this.fiche = null;
@@ -104,6 +107,8 @@ export class HudScene extends Phaser.Scene {
       this.banner.setPosition(this.scale.width / 2, this.scale.height / 2 - 50);
       this.hint.setPosition(this.scale.width - 8, this.scale.height - 6);
     });
+    this.ready = true;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (this.ready = false));
     if (this.pending) this.showBanner(...this.pending);
   }
 
@@ -113,7 +118,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   showBanner(text: string, hideAfter = 2200): void {
-    if (!this.banner) {
+    if (!this.ready) {
       this.pending = [text, hideAfter];
       return;
     }
