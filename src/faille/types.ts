@@ -96,7 +96,7 @@ export interface Faille {
   readonly lightSeed: Phaser.Physics.Arcade.Sprite;
   readonly webgl: boolean;
   readonly wave: number;
-  /** Trap strength for this wave: discreet (0.25) on waves 1-4, rising, permanent (1) from 11. */
+  /** Trap strength for this wave: discreet (0.25) on wave 1, rising, permanent (1) on wave 3. */
   readonly trapLevel: number;
   /** Accessibility option: soften control inversion and screen blur. */
   readonly reduceEffects: boolean;
@@ -198,9 +198,9 @@ export interface Trap {
 
 export interface WaveSpec {
   spawns: EnemyKind[];
-  /** Waves 11-20: tougher monsters, rare loot. */
+  /** Wave 3: tougher monsters, rare loot. */
   reinforced: boolean;
-  /** Share of elites (waves 16-19). */
+  /** Share of elites (wave 3). */
   elite: number;
   banner?: string;
 }

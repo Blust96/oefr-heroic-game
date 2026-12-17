@@ -169,7 +169,7 @@ export class MapScene extends Phaser.Scene {
         })
         .setOrigin(0.5),
     );
-    // the companion waiting at wave 10, silhouetted until purified
+    // the companion waiting at wave 2, silhouetted until purified
     const comp = COMPANIONS[m.companion];
     const won = this.save.companions.includes(m.companion);
     const pet = this.add.sprite(CARD.w / 2, 86, comp.texture).setScale(2);

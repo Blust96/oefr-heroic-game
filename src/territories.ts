@@ -1,6 +1,6 @@
 // The four territories of the Faille Noire, in the order the scenario frees
 // them (Pétrole, Gaz, Charbon, Huile). Each one unlocks new arms for
-// Constantine and, at wave 10, a companion: the purified champion.
+// Constantine and, at wave 2, a companion: the purified champion.
 
 export type TerritoryId = "goudron" | "brumes" | "cendres" | "rouille";
 export type ToolId = "arrosoir" | "cle" | "bouclier" | "lanterne" | "souffle" | "filet";
@@ -12,7 +12,7 @@ export interface TerritoryMeta {
   family: string;
   /** Arms Constantine gains when the territory opens, on top of the previous ones. */
   tools: ToolId[];
-  /** The champion of wave 10 becomes this companion once purified. */
+  /** The champion of wave 2 becomes this companion once purified. */
   companion: CompanionId;
   /** Mère Nature introduces the territory. */
   intro: string;
@@ -62,7 +62,7 @@ export const TERRITORIES: Record<TerritoryId, TerritoryMeta> = {
   },
 };
 
-/** Waves in a territory; wave 20 frees it. */
-export const WAVES_PER_TERRITORY = 20;
-/** Every 5 waves the player may go home with the loot, and later resume there. */
-export const PALIER_EVERY = 5;
+/** Waves in a territory; the last one frees it. */
+export const WAVES_PER_TERRITORY = 3;
+/** After the champion (wave 2) the player may go home with the loot, and later resume there. */
+export const PALIER_EVERY = 2;

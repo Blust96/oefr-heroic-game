@@ -54,7 +54,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   hp: number;
   hpMax: number;
   elite = false;
-  /** Waves 11-20 */
+  /** Wave 3 */
   reinforced = false;
   /** Seeds pass through and deal nothing (a closed valve, an invisible boss...). */
   invulnerable = false;
