@@ -6,6 +6,7 @@ import { Shadows } from "../fx/shadows";
 import { createMoveKeys, facing, readMove, type Dir, type MoveKeys } from "../input";
 import { FX, PLANT, PROP, TILE, TILE_SIZE as T, VILLAGE } from "../sprites";
 import { HINT_FONT, UI_FONT } from "../ui";
+import type { TouchBinding, TouchScene } from "./TouchScene";
 
 // Le Sanctuaire: the village around l'Arbre-Mère, in 3/4 view like the Faille
 // Noire. A grassy terrace and its cliff close the north, a waterfall feeds the
@@ -78,6 +79,8 @@ export class SanctuaryScene extends Phaser.Scene {
   private player!: Phaser.Physics.Arcade.Sprite;
   private tree!: Phaser.GameObjects.Image;
   private keys!: MoveKeys;
+  private touch!: TouchScene;
+  private hint!: Phaser.GameObjects.Text;
   private shadows!: Shadows;
   private dir: Dir = "down";
   private flip = false;
@@ -132,8 +135,18 @@ export class SanctuaryScene extends Phaser.Scene {
     );
     kb.addCapture("TAB");
 
+    this.touch = this.scene.get("Touch") as TouchScene;
+    this.scene.bringToTop("Touch");
+    const touchBinding: TouchBinding = {
+      swapLabel: "Faille Noire",
+      aim: false,
+      onSwap: () => this.scene.start("Game"),
+    };
+    this.touch.bind(touchBinding);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.touch.unbind(touchBinding));
+
     this.add.text(8, 6, "Le Sanctuaire", UI_FONT).setScrollFactor(0).setDepth(10_000);
-    this.add
+    this.hint = this.add
       .text(
         this.scale.width - 8,
         this.scale.height - 6,
@@ -731,8 +744,10 @@ export class SanctuaryScene extends Phaser.Scene {
 
   override update(time: number): void {
     const p = this.player;
-    const move = readMove(this.keys);
+    const stick = this.touch.active ? this.touch.move : null;
+    const move = stick && stick.lengthSq() > 0 ? stick : readMove(this.keys);
     const moving = move.lengthSq() > 0;
+    this.hint.setVisible(!this.touch.active);
     p.setVelocity(move.x * 110, move.y * 110);
     if (moving) ({ dir: this.dir, flip: this.flip } = facing(move.x, move.y));
     p.play(`${moving ? "walk" : "idle"}-${this.dir}`, true);

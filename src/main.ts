@@ -3,6 +3,7 @@ import { BootScene } from "./scenes/BootScene";
 import { GameScene } from "./scenes/GameScene";
 import { HudScene } from "./scenes/HudScene";
 import { SanctuaryScene } from "./scenes/SanctuaryScene";
+import { TouchScene } from "./scenes/TouchScene";
 
 // Low-res pixel-art canvas (20 x ~11 tiles of 32px), scaled up to fit the window.
 // The camera scrolls over bigger rooms.
@@ -23,7 +24,9 @@ const config: Phaser.Types.Core.GameConfig = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, GameScene, SanctuaryScene, HudScene],
+  // two thumbs on the twin sticks, plus a spare for the swap button
+  input: { activePointers: 3 },
+  scene: [BootScene, GameScene, SanctuaryScene, HudScene, TouchScene],
 };
 
 export default new Phaser.Game(config);

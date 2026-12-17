@@ -17,6 +17,8 @@ export class BootScene extends Phaser.Scene {
       new URLSearchParams(window.location.search).get("scene") === "Sanctuary"
         ? "Sanctuary"
         : "Game";
+    // the touch overlay outlives every scene switch, scenes bind to it
+    this.scene.launch("Touch");
     this.scene.start(start);
   }
 }
