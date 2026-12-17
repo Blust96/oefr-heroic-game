@@ -27,9 +27,15 @@
         user-select: none;
         -webkit-touch-callout: none;
       }
+      /* The stage is the visible page: dvh follows Safari's toolbars (100% does not), and the
+         insets keep the game out from under the notch and the home indicator. The phone's
+         usable area can be very wide (toolbar on the side), so the width is capped. */
       #game {
-        width: 100%;
-        height: 100%;
+        position: fixed;
+        top: env(safe-area-inset-top);
+        bottom: env(safe-area-inset-bottom);
+        left: max(env(safe-area-inset-left), calc((100vw - 100dvh * 2) / 2));
+        right: max(env(safe-area-inset-right), calc((100vw - 100dvh * 2) / 2));
         display: flex;
         align-items: center;
         justify-content: center;

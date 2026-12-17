@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import type { PickupKind } from "../sprites";
+import { onResize } from "../layout";
 import { HINT_FONT, UI_FONT } from "../ui";
 import type { TouchScene } from "./TouchScene";
 
@@ -35,7 +36,7 @@ export class HudScene extends Phaser.Scene {
     this.bars = this.add.graphics();
     this.text = this.add.text(8, 6, "", UI_FONT);
     this.banner = this.add
-      .text(this.scale.width / 2, this.scale.height / 2 - 50, "", {
+      .text(0, 0, "", {
         ...UI_FONT,
         fontSize: "16px",
         align: "center",
@@ -44,13 +45,12 @@ export class HudScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setAlpha(0);
     this.hint = this.add
-      .text(
-        this.scale.width - 8,
-        this.scale.height - 6,
-        "WASD/ZQSD : bouger · clic : Lance-Graines · TAB : Sanctuaire",
-        HINT_FONT,
-      )
+      .text(0, 0, "WASD/ZQSD : bouger · clic : Lance-Graines · TAB : Sanctuaire", HINT_FONT)
       .setOrigin(1, 1);
+    onResize(this, () => {
+      this.banner.setPosition(this.scale.width / 2, this.scale.height / 2 - 50);
+      this.hint.setPosition(this.scale.width - 8, this.scale.height - 6);
+    });
     if (this.pending) this.showBanner(...this.pending);
   }
 
