@@ -643,7 +643,8 @@ function firePatch(k) {
       g.ellipse(x + sway * (y / hh), 19 - y, w, 0.8, y < hh * 0.4 ? P.emberLight : P.ember);
     }
   });
-  g.ellipse(12, 19, 7, 2.2, C.lava);
+  g.ellipse(12, 19, 6, 1.8, P.ember);
+  g.ellipse(12, 19, 3, 1, P.emberLight);
   return g;
 }
 

@@ -21,6 +21,8 @@ const GOLEM = {
   /** Spits a soot cloud at Constantine in this range. */
   spitRange: 170,
   spitEvery: [4200, 6200],
+  /** All the Golems together spit at most this often, so the soot stays a threat, not a fog. */
+  spitGap: 3500,
 } as const;
 
 const SOOT = {
@@ -108,6 +110,8 @@ export function addFire(f: Faille, x: number, y: number, r: number, ms: number):
 interface Soot {
   scene: Phaser.Scene;
   until: number;
+  /** No Golem spits before then. */
+  nextSpit: number;
   veil: Phaser.GameObjects.Image[];
 }
 let soot: Soot | null = null;
@@ -123,7 +127,7 @@ function sootOf(f: Faille): Soot {
       .setScale(i === 0 ? 1.8 : 3.4)
       .setVisible(false),
   );
-  const s: Soot = { scene, until: 0, veil };
+  const s: Soot = { scene, until: 0, nextSpit: 0, veil };
   soot = s;
   const tick = () => {
     const now = f.time.now;
@@ -312,8 +316,15 @@ const golem: EnemyDef = {
       e.setVelocity(0, 0);
       return true;
     }
-    if (d < GOLEM.spitRange && time > (e.vars.nextSpit ?? 0)) {
+    const s = sootOf(f);
+    if (
+      d < GOLEM.spitRange &&
+      time > (e.vars.nextSpit ?? 0) &&
+      time > s.nextSpit &&
+      time > s.until
+    ) {
       e.vars.nextSpit = time + Phaser.Math.Between(...GOLEM.spitEvery);
+      s.nextSpit = time + GOLEM.spitGap;
       e.vars.mode = 3;
       e.vars.until = time + 500;
       e.setFlipX(p.x < e.x);

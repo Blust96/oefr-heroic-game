@@ -93,7 +93,7 @@ const CHIMNEY = {
 } as const;
 
 /** Darkness of the Coup de grisou (ambient colour), and the softened one in the accessibility mode. */
-const GRISOU_AMBIENT = { normal: 0x1a1216, reduced: 0x3a2c30 } as const;
+const GRISOU_AMBIENT = { normal: 0x261c22, reduced: 0x44343a } as const;
 
 /** Events the Charbon monsters send to the mine, on `Faille.bus`. */
 export const MINE_EVENTS = {
@@ -706,16 +706,29 @@ function createMineTrap(f: Faille): Trap {
   const drawRail = (time: number) => {
     const g = m.railGlow.clear();
     if (!rail || time > railUntil) return;
-    const a = 0.35 + 0.35 * Math.abs(Math.sin(time * 0.014));
+    const a = 0.55 + 0.45 * Math.abs(Math.sin(time * 0.016));
     const r = rail;
+    // a hot band along the track, the two steel rails glowing white-hot over it
     if (r.horizontal) {
-      const y = r.ay - 22 + 10;
-      g.fillStyle(0xff7a2a, a).fillRect(r.ax - 20, y, r.bx - r.ax + 40, 3);
-      g.fillRect(r.ax - 20, y + 10, r.bx - r.ax + 40, 3);
+      const y = r.ay - 12;
+      const w = r.bx - r.ax + 40;
+      g.fillStyle(0xff5a1a, a * 0.22).fillRect(r.ax - 20, y - 4, w, 22);
+      g.fillStyle(0xff8a30, a)
+        .fillRect(r.ax - 20, y, w, 3)
+        .fillRect(r.ax - 20, y + 10, w, 3);
+      g.fillStyle(0xfff1b8, a * 0.8)
+        .fillRect(r.ax - 20, y + 1, w, 1)
+        .fillRect(r.ax - 20, y + 11, w, 1);
     } else {
-      const x = r.ax - 16 + 10;
-      g.fillStyle(0xff7a2a, a).fillRect(x, r.ay - 6, 3, r.by - r.ay + 10);
-      g.fillRect(x + 10, r.ay - 6, 3, r.by - r.ay + 10);
+      const x = r.ax - 6;
+      const h = r.by - r.ay + 10;
+      g.fillStyle(0xff5a1a, a * 0.22).fillRect(x - 4, r.ay - 6, 22, h);
+      g.fillStyle(0xff8a30, a)
+        .fillRect(x, r.ay - 6, 3, h)
+        .fillRect(x + 10, r.ay - 6, 3, h);
+      g.fillStyle(0xfff1b8, a * 0.8)
+        .fillRect(x + 1, r.ay - 6, 1, h)
+        .fillRect(x + 11, r.ay - 6, 1, h);
     }
   };
 
@@ -779,7 +792,13 @@ function createMineTrap(f: Faille): Trap {
         const pulse = 0.5 + 0.5 * Math.sin(time * 0.02);
         if (ch.glow)
           ch.glow.intensity =
-            ch.state === "warn" ? 0.25 + 0.3 * pulse : ch.state === "burn" ? 0.6 : 0;
+            ch.state === "warn"
+              ? 0.25 + 0.3 * pulse
+              : ch.state === "burn"
+                ? 0.6
+                : ch.state === "cold"
+                  ? 0.08
+                  : 0;
         if (ch.light) ch.light.setIntensity(ch.state === "warn" ? 0.8 + pulse : 2.4);
         if (time < ch.until) return;
         if (ch.state === "warn") blast(ch, time);
