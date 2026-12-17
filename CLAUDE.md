@@ -38,7 +38,7 @@ This project uses **Phaser 4**, not Phaser 3. Many Phaser 3 APIs (`preFX`, `post
 - **Shaders:**
   - `outTexCoord.y` is 0 at the bottom.
   - Output premultiplied alpha.
-  - Declare `precision mediump float;`.
+  - Use the shared `PRECISION` header (highp when the GPU has it). Phones run `mediump` as real 16-bit floats, so `sin(x) * 43758.5` hashes and growing time values overflow to NaN and draw black. Keep hash inputs small.
   - Set every uniform yourself, including time from `game.loop.getDuration()`.
 - **Pooling:** pool frequent objects (seeds and oil shots in Arcade groups, flashes in a light pool) and reuse burst emitters with `explode()` instead of creating new ones.
 
