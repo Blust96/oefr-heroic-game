@@ -25,7 +25,15 @@ const mixed = (kinds: EnemyKind[], total: number): EnemyKind[] =>
 /** How many monsters a wave sends, before bosses. */
 const count = (w: number): number => Math.round(5 + 1.2 * w);
 
-export function standardWave(w: number, p: FamilyPlan): WaveSpec {
+/**
+ * The scenario's 20-wave order, kept as three beats: a base crowd, the champion,
+ * the liberation (every monster at once, reinforced).
+ */
+const BEATS = [1, 10, 20];
+const beat = (w: number): number => BEATS[Phaser.Math.Clamp(w, 1, BEATS.length) - 1]!;
+
+export function standardWave(wave: number, p: FamilyPlan): WaveSpec {
+  const w = beat(wave);
   const n = count(w);
   let spawns: EnemyKind[];
   let banner: string | undefined;
@@ -52,8 +60,9 @@ export function standardWave(w: number, p: FamilyPlan): WaveSpec {
   };
 }
 
-/** Discreet on waves 1-4, rising through the mini-boss and champion, permanent from 11. */
-export function trapLevel(w: number): number {
+/** Discreet on wave 1, rising through the champion, permanent on wave 3. */
+export function trapLevel(wave: number): number {
+  const w = beat(wave);
   if (w <= 4) return 0.25;
   if (w <= 10) return 0.35 + ((w - 5) / 5) * 0.5;
   return 1;

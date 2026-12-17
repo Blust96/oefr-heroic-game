@@ -726,8 +726,8 @@ export const GOUDRON: TerritoryDef = {
       champion: "grandGluant",
       previous: [],
     });
-    // the first territory: Visqueux stay the crowd, one Cracheur in three until wave 11
-    if (w < 11) {
+    // the first territory: Visqueux stay the crowd, one Cracheur in three until wave 3
+    if (w < 3) {
       let n = 0;
       spec.spawns = spec.spawns.map((k) => (k === "cracheur" && n++ % 3 ? "visqueux" : k));
     }

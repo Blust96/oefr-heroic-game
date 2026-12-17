@@ -60,7 +60,7 @@ import { UI_FONT } from "../ui";
 import type { HudScene, HudState } from "./HudScene";
 import type { TouchBinding, TouchButton, TouchScene } from "./TouchScene";
 
-// La Faille Noire: Constantine defends the Graine-Lumière against 20 waves of
+// La Faille Noire: Constantine defends the Graine-Lumière against 3 waves of
 // a fossil army, in one of the four territories. The territory brings the
 // room, its trap and its waves; the families, arms and companions plug in
 // through the `Faille` interface (src/faille/types.ts).
@@ -768,8 +768,7 @@ export class GameScene extends Phaser.Scene {
         ? "Vague de libération !"
         : boss
           ? `${boss.name} !`
-          : (this.spec.banner ??
-            (this.spec.reinforced && this.wave === 11 ? "Ennemis renforcés !" : ""));
+          : (this.spec.banner ?? "");
     this.hud.showBanner(`Vague ${this.wave}${line ? `\n${line}` : ""}`);
     this.sfx("wave-start");
     this.bus.emit(FAILLE_EVENTS.WAVE, this.wave);
@@ -817,7 +816,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(520, () => this.scene.start("Sanctuary"));
   }
 
-  /** Wave 20: the territory is freed and opens the next one. */
+  /** Last wave: the territory is freed and opens the next one. */
   private liberate(): void {
     const first = !this.save.liberated.includes(this.tid);
     if (first) this.save.liberated.push(this.tid);
@@ -1489,7 +1488,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(big ? 120 : 35, () => !this.over && this.physics.world.resume());
     this.assault = Math.min(ASSAULT_MAX, this.assault + (big ? 8 : 1));
 
-    // reinforced waves (11-20) give more, and the rare Éclats
+    // reinforced waves (wave 3) give more, and the rare Éclats
     const loot = e.reinforced ? 1.5 : 1;
     const drops: PickupKind[] = Array.from({ length: Math.round(def.sap * loot) }, () => "seve");
     const eclat = (def.eclat ?? 0) + (e.reinforced ? 0.12 : 0) + (e.elite ? 1 : 0);
@@ -1501,7 +1500,7 @@ export class GameScene extends Phaser.Scene {
     e.destroy();
   }
 
-  /** The champion of wave 10, purified by Mère Nature, becomes a companion. */
+  /** The champion of wave 2, purified by Mère Nature, becomes a companion. */
   private befriend(e: Enemy): void {
     const id = this.meta.companion;
     const name = COMPANIONS[id].name;

@@ -12,7 +12,7 @@ import {
 export interface Save {
   v: 1;
   liberated: TerritoryId[];
-  /** Last palier reached per territory (0, 5, 10, 15): waves resume after it. */
+  /** Last palier reached per territory (0, 2): waves resume after it. */
   palier: Partial<Record<TerritoryId, number>>;
   companions: CompanionId[];
   seve: number;
@@ -78,6 +78,8 @@ export function urlFlags(): UrlFlags {
 
 /** The first territory is open; each freed one opens the next. */
 export function isUnlocked(save: Save, t: TerritoryId): boolean {
+  // dev builds open every arena for testing
+  if (import.meta.env.DEV) return true;
   const i = TERRITORY_ORDER.indexOf(t);
   return i === 0 || save.liberated.includes(TERRITORY_ORDER[i - 1]!);
 }
