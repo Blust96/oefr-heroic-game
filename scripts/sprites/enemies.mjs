@@ -225,41 +225,6 @@ export function golem(f) {
   return g;
 }
 
-// Fioul: les Rouilleux, leaking machines that target defenses
-export function rouilleux(f) {
-  const g = new Img(32, 32);
-  const b = f % 2 ? -1 : 0;
-  // treads
-  g.rect(8, 24, 16, 5, P.steelDark);
-  for (let x = 0; x < 16; x += 3) g.rect(8 + ((x + f) % 16), 25, 1, 3, P.steel);
-  // barrel body
-  g.rect(10, 8 + b, 12, 16, P.rust);
-  g.rect(9, 9 + b, 14, 14, P.rust);
-  g.shade(P.rust, P.rustLight, P.rustDark, 1);
-  g.rect(9, 11 + b, 14, 1, P.rustDark);
-  g.rect(9, 20 + b, 14, 1, P.rustDark);
-  g.set(11, 11 + b, P.steelLight);
-  g.set(20, 20 + b, P.steelLight);
-  g.set(12, 22 + b, P.rustLight);
-  g.set(19, 9 + b, P.rustLight);
-  g.ellipse(16, 8 + b, 6, 2, P.steel);
-  g.rect(15, 4 + b, 2, 3, P.steelDark); // exhaust
-  // one red lens eye
-  g.disc(16, 16 + b, 3.3, P.steelLight);
-  g.disc(16, 16 + b, 2.2, P.error);
-  g.set(15, 15 + b, P.white);
-  // pipe arm + nozzle
-  g.rect(23, 14 + b, 4, 2, P.steel);
-  g.rect(27, 12 + b, 2, 6, P.steelDark);
-  // oil leaks
-  g.rect(12, 23 + b, 1, 1 + f, P.tar);
-  g.rect(20, 23 + b, 1, 1 + ((f + 2) % 4), P.tar);
-  g.outline(P.ink);
-  const smoke = withAlpha(P.smoke, 150);
-  g.disc(16 + (f % 2), 2 - f * 0.3, 1.2 + f * 0.2, smoke);
-  return g;
-}
-
 // Mazoutor, le Troll du Pétrole: huge, slow, sticky, vain (gold crown)
 export function mazoutor(f) {
   const g = new Img(64, 64);

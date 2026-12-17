@@ -139,7 +139,6 @@ const ANIMS: AnimDef[] = [
   ["pouffeur-move", "pouffeur", range(0, 3), 8, -1],
   ["pouffeur-boom", "pouffeur", range(4, 9), 18, 0],
   ["golem-move", "golem", range(0, 3), 4, -1],
-  ["rouilleux-move", "rouilleux", range(0, 3), 8, -1],
   ["mazoutor-move", "mazoutor", [0, 1], 2, -1],
   // Combat
   ["seed-spin", "projectiles", range(0, 3), 16, -1],

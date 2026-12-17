@@ -29,7 +29,6 @@ import {
   mudSplat,
   pouffeur,
   pouffeurBoom,
-  rouilleux,
   tarTrail,
   visqueux,
 } from "./sprites/enemies.mjs";
@@ -80,7 +79,6 @@ const SHEETS = {
       normal: "sprite",
     },
     golem: { img: frames(4, golem), frame: [40, 40], normal: "sprite" },
-    rouilleux: { img: frames(4, rouilleux), frame: [32, 32], normal: "sprite" },
     mazoutor: { img: frames(2, mazoutor), frame: [64, 64], normal: "sprite" },
     "mud-glob": { img: frames(2, mudGlob), frame: [16, 16] },
     "mud-splat": { img: frames(4, mudSplat), frame: [32, 32] },
