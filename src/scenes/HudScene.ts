@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { PickupKind } from "../sprites";
 import { HINT_FONT, UI_FONT } from "../ui";
+import type { TouchScene } from "./TouchScene";
 
 export interface HudState {
   wave: number;
@@ -19,6 +20,7 @@ export class HudScene extends Phaser.Scene {
   private text!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private bars!: Phaser.GameObjects.Graphics;
+  private hint!: Phaser.GameObjects.Text;
   private pending: [string, number] | null = null;
 
   constructor() {
@@ -41,7 +43,7 @@ export class HudScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setAlpha(0);
-    this.add
+    this.hint = this.add
       .text(
         this.scale.width - 8,
         this.scale.height - 6,
@@ -72,6 +74,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   override update(): void {
+    // the keyboard hints mean nothing on a phone, the sticks speak for themselves
+    this.hint.setVisible(!(this.scene.get("Touch") as TouchScene).active);
     const s = this.source?.();
     if (!s) return;
     const buffs = s.buffs.length ? `   [${s.buffs.join(" ")}]` : "";

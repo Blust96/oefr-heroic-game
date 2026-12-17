@@ -7,6 +7,7 @@ import { createMoveKeys, facing, readMove, type Dir, type MoveKeys } from "../in
 import { FX, type PickupKind } from "../sprites";
 import { UI_FONT } from "../ui";
 import type { HudScene, HudState } from "./HudScene";
+import type { TouchBinding, TouchScene } from "./TouchScene";
 
 // La Faille Noire: Constantine defends the Graine-Lumière against waves of fossil armies.
 
@@ -105,6 +106,8 @@ interface Flash {
 const SEED_MAX = 20;
 const PLAYER_MAX = 6;
 const PLAYER_SPEED = 110;
+// The aim stick only gives a direction: aim this far out, so the camera leans as with a mouse
+const TOUCH_AIM_REACH = 160;
 // Visqueux mud: throw range, and how long a direct hit leaves Constantine englué
 const MUD_RANGE = 170;
 const MUD_STUCK_MS = 1400;
@@ -129,6 +132,8 @@ export class GameScene extends Phaser.Scene {
   private muddy = false;
   private keys!: MoveKeys;
   private hud!: HudScene;
+  private touch!: TouchScene;
+  private overAt = 0;
   private camTarget = new Phaser.Math.Vector2();
   private aimPoint = new Phaser.Math.Vector2();
 
@@ -253,7 +258,18 @@ export class GameScene extends Phaser.Scene {
     this.scene.launch("Hud");
     this.hud = this.scene.get("Hud") as HudScene;
     this.hud.bind(() => this.hudState());
+    this.touch = this.scene.get("Touch") as TouchScene;
+    this.scene.bringToTop("Touch");
+    const touchBinding: TouchBinding = {
+      swapLabel: "Sanctuaire",
+      aim: true,
+      onSwap: () => this.scene.start("Sanctuary"),
+      // a short grace period, so the thumb still on the sticks doesn't restart at once
+      onTap: () => this.over && this.time.now > this.overAt + 800 && this.scene.restart(),
+    };
+    this.touch.bind(touchBinding);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.touch.unbind(touchBinding);
       this.scene.stop("Hud");
       this.glows.clear();
     });
@@ -280,6 +296,7 @@ export class GameScene extends Phaser.Scene {
     this.nextSpawn = 0;
     this.betweenWaves = false;
     this.over = false;
+    this.overAt = 0;
     this.hp = PLAYER_MAX;
     this.seedHp = SEED_MAX;
     this.loot = { seve: 0, eclat: 0, rosee: 0, rayon: 0, brise: 0 };
@@ -623,7 +640,8 @@ export class GameScene extends Phaser.Scene {
 
   private updatePlayer(time: number): void {
     const p = this.player;
-    const move = readMove(this.keys);
+    const touch = this.touch.active;
+    const move = touch && this.touch.move.lengthSq() > 0 ? this.touch.move : readMove(this.keys);
     const feetY = p.y + 10;
     const onTar = this.trails.some((t) => Phaser.Math.Distance.Between(t.x, t.y, p.x, feetY) < 14);
     const inEllipse = (x: number, y: number, rx: number, ry: number) => {
@@ -642,16 +660,25 @@ export class GameScene extends Phaser.Scene {
     const speed = PLAYER_SPEED * slow * (time < this.briseUntil ? 1.5 : 1);
     p.setVelocity(move.x * speed, move.y * speed);
 
-    // Aim in world space every frame: the camera moves even when the mouse doesn't
-    const cam = this.cameras.main;
-    const pointer = this.input.activePointer;
-    cam.getWorldPoint(pointer.x, pointer.y, this.aimPoint);
-    const aim = new Phaser.Math.Vector2(this.aimPoint.x - p.x, this.aimPoint.y - (p.y + 2));
-    if (pointer.leftButtonDown() && time > this.nextShot && aim.lengthSq() > 4) {
+    let aim: Phaser.Math.Vector2;
+    let trigger: boolean;
+    if (touch) {
+      // twin-stick: Constantine faces the aim stick and fires once it is pushed far enough
+      aim = this.touch.aim.clone().scale(TOUCH_AIM_REACH);
+      trigger = this.touch.firing;
+    } else {
+      // Aim in world space every frame: the camera moves even when the mouse doesn't
+      const pointer = this.input.activePointer;
+      this.cameras.main.getWorldPoint(pointer.x, pointer.y, this.aimPoint);
+      aim = new Phaser.Math.Vector2(this.aimPoint.x - p.x, this.aimPoint.y - (p.y + 2));
+      trigger = pointer.leftButtonDown();
+    }
+    if (trigger && time > this.nextShot && aim.lengthSq() > 4) {
       this.fire(aim.clone().normalize(), time);
     }
 
-    if (time < this.shootingUntil) ({ dir: this.dir, flip: this.flip } = facing(aim.x, aim.y));
+    const aiming = time < this.shootingUntil || (touch && aim.lengthSq() > 0);
+    if (aiming) ({ dir: this.dir, flip: this.flip } = facing(aim.x, aim.y));
     else if (move.lengthSq() > 0) ({ dir: this.dir, flip: this.flip } = facing(move.x, move.y));
 
     if (time >= this.hurtUntil) {
@@ -987,6 +1014,7 @@ export class GameScene extends Phaser.Scene {
 
   private gameOver(msg: string): void {
     this.over = true;
+    this.overAt = this.time.now;
     this.physics.pause();
     this.anims.pauseAll();
     this.gameOverGrade?.setActive(true);
@@ -994,7 +1022,10 @@ export class GameScene extends Phaser.Scene {
       this.tweens.killTweensOf(this.seedLight);
       this.tweens.add({ targets: this.seedLight, intensity: 0.3, duration: 1200 });
     }
-    this.hud.showBanner(`${msg}\nOn garde 50 % du butin.\nR : recommencer`, 0);
+    this.hud.showBanner(
+      `${msg}\nOn garde 50 % du butin.\n${this.touch.active ? "Touche l'écran" : "R"} : recommencer`,
+      0,
+    );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.anims.resumeAll());
   }
 
