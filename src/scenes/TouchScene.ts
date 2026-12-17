@@ -10,8 +10,11 @@ const STICK = {
   fireAt: 0.35, // the aim stick fires once pushed this far
   rest: { x: 70, y: 62 }, // where the sticks are fixed, from the bottom corners
 };
-// The button that swaps between the Faille Noire and the Sanctuaire
-const SWAP = { w: 74, h: 18, margin: 6 };
+// The top-right buttons, counted from the corner: swap between the Faille Noire and the
+// Sanctuaire, then fullscreen (only where the browser has it, so not on an iPhone)
+const BUTTON = { w: 74, h: 18, margin: 6 };
+const SWAP_SLOT = 0;
+const FULL_SLOT = 1;
 
 export interface TouchBinding {
   swapLabel: string;
@@ -65,6 +68,7 @@ export class TouchScene extends Phaser.Scene {
   private aimStick = new Stick();
   private gfx!: Phaser.GameObjects.Graphics;
   private swapText!: Phaser.GameObjects.Text;
+  private fullText!: Phaser.GameObjects.Text;
   private readonly moveOut = new Phaser.Math.Vector2();
   private readonly aimOut = new Phaser.Math.Vector2();
 
@@ -110,14 +114,9 @@ export class TouchScene extends Phaser.Scene {
     this.moveStick = new Stick();
     this.aimStick = new Stick();
     this.gfx = this.add.graphics();
-    this.swapText = this.add
-      .text(
-        this.scale.width - SWAP.margin - SWAP.w / 2,
-        SWAP.margin + SWAP.h / 2,
-        this.binding?.swapLabel ?? "",
-        { ...HINT_FONT, color: "#F0FFFF" },
-      )
-      .setOrigin(0.5);
+    const label = { ...HINT_FONT, color: "#F0FFFF" };
+    this.swapText = this.add.text(0, 0, this.binding?.swapLabel ?? "", label).setOrigin(0.5);
+    this.fullText = this.add.text(0, 0, "", label).setOrigin(0.5);
 
     const E = Phaser.Input.Events;
     this.input.on(E.POINTER_DOWN, this.onDown, this);
@@ -133,19 +132,24 @@ export class TouchScene extends Phaser.Scene {
     );
   }
 
-  private swapRect(): Phaser.Geom.Rectangle {
+  private buttonRect(slot: number): Phaser.Geom.Rectangle {
     return new Phaser.Geom.Rectangle(
-      this.scale.width - SWAP.margin - SWAP.w,
-      SWAP.margin,
-      SWAP.w,
-      SWAP.h,
+      this.scale.width - (BUTTON.margin + BUTTON.w) * (slot + 1),
+      BUTTON.margin,
+      BUTTON.w,
+      BUTTON.h,
     );
+  }
+
+  private onFullButton(x: number, y: number): boolean {
+    return this.scale.fullscreen.available && this.buttonRect(FULL_SLOT).contains(x, y);
   }
 
   private onDown(p: Phaser.Input.Pointer): void {
     if (!p.wasTouch) return;
     this.usingTouch = true;
-    if (this.binding && this.swapRect().contains(p.x, p.y)) {
+    if (this.onFullButton(p.x, p.y)) return;
+    if (this.binding && this.buttonRect(SWAP_SLOT).contains(p.x, p.y)) {
       this.binding.onSwap();
       return;
     }
@@ -164,35 +168,42 @@ export class TouchScene extends Phaser.Scene {
   }
 
   private onUp(p: Phaser.Input.Pointer): void {
-    // the first tap takes the phone fullscreen: browsers only allow it when a touch ends.
+    // browsers only allow fullscreen when a touch ends, so the button acts on release.
     // The iPhone browser has no fullscreen, there "Add to Home Screen" does it instead.
-    if (p.wasTouch && this.scale.fullscreen.available && !this.scale.isFullscreen)
-      this.scale.startFullscreen();
+    if (p.wasTouch && this.onFullButton(p.x, p.y) && this.onFullButton(p.downX, p.downY))
+      this.scale.toggleFullscreen();
     for (const s of [this.moveStick, this.aimStick]) if (s.pointerId === p.id) s.release();
   }
 
   override update(): void {
     const g = this.gfx.clear();
     const show = this.usingTouch && this.binding !== null;
+    const full = show && this.scale.fullscreen.available;
     this.swapText.setVisible(show);
+    this.fullText.setVisible(full);
     if (!show) return;
 
     this.layout();
     this.drawStick(g, this.moveStick, 0xf0ffff);
     if (this.binding?.aim) this.drawStick(g, this.aimStick, this.firing ? 0xffd23f : 0xf0ffff);
 
-    const r = this.swapRect();
-    g.fillStyle(0x100030, 0.6).fillRoundedRect(r.x, r.y, r.width, r.height, 4);
-    g.lineStyle(1, 0xa49fc8, 0.8).strokeRoundedRect(r.x, r.y, r.width, r.height, 4);
+    this.fullText.setText(this.scale.isFullscreen ? "Quitter" : "Plein écran");
+    for (const slot of full ? [SWAP_SLOT, FULL_SLOT] : [SWAP_SLOT]) {
+      const r = this.buttonRect(slot);
+      g.fillStyle(0x100030, 0.6).fillRoundedRect(r.x, r.y, r.width, r.height, 4);
+      g.lineStyle(1, 0xa49fc8, 0.8).strokeRoundedRect(r.x, r.y, r.width, r.height, 4);
+    }
   }
 
-  /** Pins the sticks and the swap button to the screen corners, which move on resize. */
+  /** Pins the sticks and the buttons to the screen corners, which move on resize. */
   private layout(): void {
     const { width, height } = this.scale;
     this.moveStick.base.set(STICK.rest.x, height - STICK.rest.y);
     this.aimStick.base.set(width - STICK.rest.x, height - STICK.rest.y);
-    const r = this.swapRect();
-    this.swapText.setPosition(r.centerX, r.centerY);
+    const swap = this.buttonRect(SWAP_SLOT);
+    this.swapText.setPosition(swap.centerX, swap.centerY);
+    const full = this.buttonRect(FULL_SLOT);
+    this.fullText.setPosition(full.centerX, full.centerY);
   }
 
   private drawStick(g: Phaser.GameObjects.Graphics, s: Stick, tint: number): void {
