@@ -1,0 +1,524 @@
+/* Landing page, built on the Octopus Energy "Coral" design tokens (Deep Sea theme).
+   Only the tokens the page uses are kept; names match the design system so they stay swappable. */
+:root {
+  --oe-ice: #f0ffff;
+  --oe-dusty-sky: #d9ddff;
+  --oe-hemocyanin: #180048;
+  --oe-siphon: #100030;
+  --oe-blueberry: #2d1a83;
+  --oe-soho-lights: #f050f8;
+  --oe-akoya: #fa98ff;
+  --oe-voltage: #60f0f8;
+
+  --surface-base: var(--oe-hemocyanin);
+  --surface-alt: var(--oe-siphon);
+  --surface-raised: var(--oe-blueberry);
+  --text-primary: var(--oe-ice);
+  --text-soft: var(--oe-dusty-sky);
+  --text-accent: var(--oe-voltage);
+  --action-primary: var(--oe-soho-lights);
+  --action-primary-hover: var(--oe-akoya);
+  --action-primary-contents: var(--oe-siphon);
+  --border-focus: var(--oe-voltage);
+
+  /* Chromatophore is not bundled with the handoff: the stack falls back to the system font. */
+  --font-core:
+    "Chromatophore", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --radius-small: 12px;
+  --radius-medium: 16px;
+  --radius-xl: 60px;
+  --motion-fast: 120ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-alt);
+  color: var(--text-primary);
+  font: 400 16px/26px var(--font-core);
+  overflow-x: hidden;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--border-focus) 60%, transparent);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  color: var(--text-accent);
+  font-size: 44px;
+  line-height: 52px;
+  font-weight: 500;
+}
+
+h3 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+}
+
+.h3-lg {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.wrap {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+.section {
+  padding-top: 96px;
+  padding-bottom: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.band {
+  background: var(--surface-base);
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+
+.head--chip {
+  gap: 16px;
+  align-items: flex-start;
+  max-width: none;
+}
+
+.copy {
+  font-size: 20px;
+  line-height: 32px;
+  color: var(--text-soft);
+}
+
+.lead {
+  font-size: 22px;
+  line-height: 34px;
+  color: var(--text-soft);
+}
+
+.accent {
+  font-size: 18px;
+  line-height: 29px;
+  color: var(--text-accent);
+}
+
+.accent-pink {
+  color: var(--action-primary);
+}
+
+/* Header and footer */
+.bar {
+  padding-top: 24px;
+  padding-bottom: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bar img {
+  height: 28px;
+  width: auto;
+}
+
+.bar--footer {
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+
+.bar--footer img {
+  height: 24px;
+}
+
+.bar--footer p {
+  color: var(--text-soft);
+}
+
+/* Design-system pieces */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 16px;
+  border: 1px solid var(--action-primary);
+  border-radius: var(--radius-xl);
+  color: var(--action-primary);
+  font-size: 18px;
+  line-height: 29px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px;
+  border-radius: var(--radius-small);
+  background: var(--action-primary);
+  color: var(--action-primary-contents);
+  font-size: 18px;
+  line-height: 29px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--motion-fast) var(--ease-standard);
+}
+
+.btn:hover {
+  background: var(--action-primary-hover);
+  color: var(--action-primary-contents);
+}
+
+.card {
+  border-radius: var(--radius-medium);
+  padding: 24px;
+}
+
+.card--alt {
+  background: var(--surface-alt);
+}
+
+.card--raised {
+  background: var(--surface-raised);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stack--tight {
+  gap: 8px;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.icon-pink,
+.icon-accent {
+  display: flex;
+}
+
+.icon-pink {
+  color: var(--action-primary);
+}
+
+.icon-accent {
+  color: var(--text-accent);
+}
+
+/* Placeholders for the trailer and screenshots, until the real media exists */
+.slot {
+  width: 100%;
+  border-radius: var(--radius-medium);
+  background: var(--surface-raised);
+  color: var(--text-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-size: 20px;
+  line-height: 28px;
+  text-align: center;
+}
+
+/* Hero */
+.hero {
+  position: relative;
+  padding-top: 56px;
+  padding-bottom: 96px;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+
+.hero__glow {
+  position: absolute;
+  top: 0;
+  right: -120px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: var(--action-primary);
+  opacity: 0.25;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.hero__text {
+  position: relative;
+  flex: 1 1 520px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.hero__text h1 {
+  font-size: 68px;
+  line-height: 74px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hero__text .lead {
+  max-width: 560px;
+}
+
+.hero__text #cta-hero {
+  display: flex;
+}
+
+.hero__art {
+  position: relative;
+  flex: 1 1 340px;
+  display: flex;
+  justify-content: center;
+}
+
+.hero__disc {
+  width: 400px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__disc img {
+  width: 240px;
+  height: auto;
+}
+
+/* Story */
+.story {
+  padding-top: 24px;
+  padding-bottom: 96px;
+  display: flex;
+  align-items: flex-start;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+
+.story__media {
+  flex: 1 1 480px;
+}
+
+.story__text {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Grids */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.grid > * {
+  flex: 1 1 240px;
+}
+
+.grid--features {
+  gap: 32px;
+}
+
+.grid--features > * {
+  flex-basis: 320px;
+}
+
+.grid--3 > * {
+  flex-basis: 320px;
+}
+
+.grid--2 > * {
+  flex-basis: 480px;
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.feature .card p {
+  font-size: 18px;
+  line-height: 29px;
+}
+
+.grid .card p:not(.copy):not(.accent) {
+  font-size: 18px;
+  line-height: 29px;
+}
+
+.grid .card .copy {
+  font-size: 18px;
+  line-height: 29px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 32px;
+  border-radius: var(--radius-medium);
+  background: var(--surface-alt);
+}
+
+.banner p {
+  font-size: 28px;
+  line-height: 38px;
+  font-weight: 500;
+}
+
+/* "Le saviez-vous ?" */
+.section--split {
+  flex-direction: row;
+  align-items: center;
+  gap: 48px;
+  flex-wrap: wrap;
+}
+
+.split__text {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.split__list {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.pair p {
+  flex: 1;
+  font-size: 20px;
+  line-height: 30px;
+}
+
+.pair__game {
+  font-weight: 500;
+}
+
+.pair__real {
+  color: var(--text-accent);
+}
+
+/* Closing call to action */
+.closing__art {
+  flex: 0 0 auto;
+  width: 320px;
+  max-width: 100%;
+  height: auto;
+}
+
+.closing__text {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.closing__title {
+  color: var(--text-primary);
+  font-size: 52px;
+  line-height: 60px;
+  font-weight: 700;
+}
+
+.closing__text .copy {
+  font-size: 18px;
+  line-height: 29px;
+}
+
+/* Floating Play button */
+.float {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+}
+
+.float[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  h2 {
+    font-size: 32px;
+    line-height: 40px;
+  }
+
+  .hero__text h1 {
+    font-size: 44px;
+    line-height: 50px;
+  }
+
+  .closing__title {
+    font-size: 36px;
+    line-height: 44px;
+  }
+
+  .section {
+    padding-top: 64px;
+    padding-bottom: 64px;
+  }
+
+  .banner p {
+    font-size: 22px;
+    line-height: 30px;
+  }
+
+  .pair {
+    flex-wrap: wrap;
+  }
+
+  .float {
+    right: 16px;
+    bottom: 16px;
+  }
+}
