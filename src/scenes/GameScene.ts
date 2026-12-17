@@ -374,23 +374,24 @@ export class GameScene extends Phaser.Scene {
       healSeed: (n) => {
         this.seedHp = Math.min(SEED_MAX, this.seedHp + n);
       },
+      // these may be called every frame: the sound only marks the start of the effect
       shieldPlayer: (ms) => {
+        if (this.time.now >= this.shieldUntil) this.sfx("tool-bouclier");
         this.shieldUntil = Math.max(this.shieldUntil, this.time.now + ms);
-        this.sfx("tool-bouclier");
       },
       slowPlayer: (mult, ms) => {
+        if (!this.slows.some((s) => this.time.now < s.until)) this.sfx("slow");
         this.slows.push({ mult, until: this.time.now + ms });
-        this.sfx("slow");
       },
       invertControls: (ms) => {
-        this.sfx("woozy");
+        if (this.time.now >= this.invertUntil) this.sfx("woozy");
         // accessibility: a shorter inversion
         const d = this.flags.reduce ? ms * 0.4 : ms;
         this.invertUntil = Math.max(this.invertUntil, this.time.now + d);
       },
       pushPlayer: (vx, vy) => void this.push.add({ x: vx, y: vy }),
       slipPlayer: (ms) => {
-        this.sfx("slip");
+        if (this.time.now >= this.slipUntil) this.sfx("slip");
         this.slipUntil = Math.max(this.slipUntil, this.time.now + ms);
       },
       shoot: (opts) => this.shoot(opts),

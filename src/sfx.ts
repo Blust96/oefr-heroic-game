@@ -209,22 +209,32 @@ interface SoundPrefs {
   volume: number;
 }
 
+// The settings are kept here rather than read back from the manager: Web Audio
+// only reports a new mute or volume once its audio thread has applied it.
+const prefs: SoundPrefs = { mute: false, volume: 1 };
+
 /** Applies the saved volume and mute, once at boot. */
 export function initSound(game: Phaser.Game): void {
-  let prefs: SoundPrefs = { mute: false, volume: 1 };
   try {
     const raw = window.localStorage.getItem(STORE);
-    if (raw) prefs = { ...prefs, ...(JSON.parse(raw) as Partial<SoundPrefs>) };
+    if (raw) Object.assign(prefs, JSON.parse(raw) as Partial<SoundPrefs>);
   } catch {
     // private window or blocked storage: default sound
   }
-  game.sound.setMute(prefs.mute);
-  game.sound.setVolume(Phaser.Math.Clamp(prefs.volume, 0, 1));
+  prefs.volume = Phaser.Math.Clamp(prefs.volume, 0, 1);
+  apply(game.sound);
 }
 
-function savePrefs(sound: Phaser.Sound.BaseSoundManager): void {
+/** Current settings, for the HUD's sound button. */
+export function soundPrefs(): Readonly<SoundPrefs> {
+  return prefs;
+}
+
+function apply(sound: Phaser.Scene["sound"]): void {
+  sound.setMute(prefs.mute);
+  sound.setVolume(prefs.volume);
   try {
-    window.localStorage.setItem(STORE, JSON.stringify({ mute: sound.mute, volume: sound.volume }));
+    window.localStorage.setItem(STORE, JSON.stringify(prefs));
   } catch {
     // ignore, as above
   }
@@ -232,21 +242,20 @@ function savePrefs(sound: Phaser.Sound.BaseSoundManager): void {
 
 /** The M key: mute or unmute, keeping the volume. */
 export function toggleMute(scene: Phaser.Scene): void {
-  scene.sound.setMute(!scene.sound.mute);
-  savePrefs(scene.sound);
+  prefs.mute = !prefs.mute;
+  apply(scene.sound);
   playSfx(scene, "ui-click");
 }
 
 /** The HUD sound button: full, half, muted, then full again. */
 export function cycleVolume(scene: Phaser.Scene): void {
-  const s = scene.sound;
-  const i = VOLUME_STEPS.indexOf(s.volume);
-  if (s.mute) {
-    s.setMute(false);
-    s.setVolume(VOLUME_STEPS[0]!);
-  } else if (i >= 0 && i < VOLUME_STEPS.length - 1) s.setVolume(VOLUME_STEPS[i + 1]!);
-  else s.setMute(true);
-  savePrefs(s);
+  const i = VOLUME_STEPS.indexOf(prefs.volume);
+  if (prefs.mute) {
+    prefs.mute = false;
+    prefs.volume = VOLUME_STEPS[0]!;
+  } else if (i >= 0 && i < VOLUME_STEPS.length - 1) prefs.volume = VOLUME_STEPS[i + 1]!;
+  else prefs.mute = true;
+  apply(scene.sound);
   playSfx(scene, "ui-click");
 }
 
@@ -262,7 +271,7 @@ const lastPlayed = new Map<SfxKey, number>();
 export function playSfx(scene: Phaser.Scene, key: SfxKey, opts: SfxOpts = {}): void {
   const sound = scene.sound;
   // before the first input (locked) Web Audio would queue them and play all at once
-  if (sound.locked || sound.mute) return;
+  if (sound.locked || prefs.mute) return;
   const t = { ...DEFAULT, ...TUNING[key] };
   const now = performance.now();
   if (now - (lastPlayed.get(key) ?? -Infinity) < t.throttle) return;

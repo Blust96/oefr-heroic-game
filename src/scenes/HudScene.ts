@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { PickupKind } from "../sprites";
 import { onResize } from "../layout";
-import { cycleVolume, playSfx } from "../sfx";
+import { cycleVolume, playSfx, soundPrefs } from "../sfx";
 import type { ToolId } from "../territories";
 import { HINT_FONT, UI_FONT } from "../ui";
 
@@ -294,12 +294,13 @@ export class HudScene extends Phaser.Scene {
       cx,
       cy + 2,
     );
-    if (this.sound.mute) {
+    const prefs = soundPrefs();
+    if (prefs.mute) {
       g.lineStyle(1, 0xff3e68).lineBetween(cx + 6, cy - 3, cx + 11, cy + 3);
       g.lineBetween(cx + 6, cy + 3, cx + 11, cy - 3);
       return;
     }
-    const waves = this.sound.volume >= 1 ? 2 : 1;
+    const waves = prefs.volume >= 1 ? 2 : 1;
     g.lineStyle(1, 0xffd23f);
     for (let i = 0; i < waves; i++) {
       g.beginPath();
