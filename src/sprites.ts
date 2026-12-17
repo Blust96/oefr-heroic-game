@@ -136,7 +136,6 @@ const ANIMS: AnimDef[] = [
   ["visqueux-throw", "visqueux", range(4, 7), 10, 0],
   ["mud-glob", "mud-glob", [0, 1], 10, -1],
   ["mud-splat", "mud-splat", range(0, 3), 16, 0],
-  ["rouilleux-move", "rouilleux", range(0, 3), 8, -1],
   ["mazoutor-move", "mazoutor", [0, 1], 2, -1],
   // Combat
   ["seed-spin", "projectiles", range(0, 3), 16, -1],

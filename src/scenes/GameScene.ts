@@ -276,6 +276,7 @@ export class GameScene extends Phaser.Scene {
 
   private resetState(): void {
     this.trap = null;
+    this.rising = 0;
     this.zones = [];
     this.defences = [];
     this.flowers = [];
@@ -295,7 +296,6 @@ export class GameScene extends Phaser.Scene {
     this.wave = 0;
     this.spec = null;
     this.spawnQueue = [];
-    this.rising = 0;
     this.nextSpawn = 0;
     this.betweenWaves = false;
     this.choosing = false;

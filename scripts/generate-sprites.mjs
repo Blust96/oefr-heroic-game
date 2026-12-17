@@ -21,15 +21,7 @@ import {
   sootPuff,
 } from "./sprites/combat.mjs";
 import { hex, Img, sheet } from "./sprites/core.mjs";
-import {
-  mazoutor,
-  mudGlob,
-  mudPuddle,
-  mudSplat,
-  rouilleux,
-  tarTrail,
-  visqueux,
-} from "./sprites/enemies.mjs";
+import { mazoutor, mudGlob, mudPuddle, mudSplat, tarTrail, visqueux } from "./sprites/enemies.mjs";
 import { blobShadow, flame, fxFrame, gradient } from "./sprites/fx.mjs";
 import { normalSheet } from "./sprites/normals.mjs";
 import { banner, dais, decor, lantern, lightSeed, prop } from "./sprites/props.mjs";
@@ -71,7 +63,6 @@ const SHEETS = {
       frame: [32, 32],
       normal: "sprite",
     },
-    rouilleux: { img: frames(4, rouilleux), frame: [32, 32], normal: "sprite" },
     mazoutor: { img: frames(2, mazoutor), frame: [64, 64], normal: "sprite" },
     "mud-glob": { img: frames(2, mudGlob), frame: [16, 16] },
     "mud-splat": { img: frames(4, mudSplat), frame: [32, 32] },
