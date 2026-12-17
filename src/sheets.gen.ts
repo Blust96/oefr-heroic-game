@@ -78,6 +78,8 @@ export const SHEETS = {
   "field-bed": ["scenery", 192, 128, true],
   plants: ["scenery", 16, 32, true],
   critters: ["scenery", 8, 8, false],
+  "rift-gate": ["scenery", 64, 80, true],
+  "rift-swirl": ["scenery", 32, 48, false],
   "rouille-gull": ["scenery", 16, 16, false],
   fx: ["fx", 16, 16, false],
   flame: ["fx", 16, 16, false],

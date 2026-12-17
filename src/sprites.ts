@@ -85,6 +85,9 @@ export const PLANT = {
   sign: 13,
 } as const;
 
+// Frame indexes in rift-gate.png (riftGate in scripts/sprites/scenery.mjs)
+export const RIFT = { open: 0, sealed: 1 } as const;
+
 // Frame indexes in fx.png (particle textures)
 export const FX = {
   dot: 0,
@@ -162,6 +165,7 @@ const ANIMS: AnimDef[] = [
     -1,
   ]),
   ["bird", "critters", [6, 7], 6, -1],
+  ["rift-swirl", "rift-swirl", range(0, 3), 8, -1],
   // FX
   ["flame", "flame", [0, 1, 2, 3, 2, 1], 12, -1],
 ];

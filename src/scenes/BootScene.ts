@@ -17,11 +17,10 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     createAnimations(this.anims, TERRITORY_ANIMS);
     initSound(this.game);
-    // ?scene=Sanctuary opens the village directly, ?territory=<id> a territory
-    // (handy while iterating on art); otherwise the map of the Faille Noire
+    // the village is the hub: its Brèches lead into the territories.
+    // ?territory=<id> jumps straight into one, ?scene=Map opens the map
     const q = new URLSearchParams(window.location.search);
-    const start =
-      q.get("scene") === "Sanctuary" ? "Sanctuary" : urlFlags().territory ? "Game" : "Map";
+    const start = urlFlags().territory ? "Game" : q.get("scene") === "Map" ? "Map" : "Sanctuary";
     // the touch overlay outlives every scene switch, scenes bind to it
     this.scene.launch("Touch");
     this.scene.start(start);

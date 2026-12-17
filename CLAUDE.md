@@ -20,7 +20,7 @@ This project uses **Phaser 4**, not Phaser 3. Many Phaser 3 APIs (`preFX`, `post
 - `src/autotile.ts`: 3/4-view wall tops and contact shadows, shared by the arena and the village.
 - `src/sprites.ts`: loading, frame constants and animations. `src/input.ts`: movement keys. `src/ui.ts`: text styles.
 - `src/sfx.ts`: sound loading, `playSfx` (pitch variation, per-key throttle, voice cap), ambience loops, volume and mute (saved in the browser, M key and the HUD button). Territory code plays sounds with `f.sfx(key)`.
-- Open the village directly with `?scene=Sanctuary`, a territory with `?territory=cendres&wave=11`, and add `&admin` for every arm and companion, invincibility and N to skip a wave.
+- The game opens in the village, whose Brèches lead into the territories. Open the map with `?scene=Map`, a territory with `?territory=cendres&wave=11`, and add `&admin` for every arm and companion, invincibility and N to skip a wave.
 
 ## Good practice
 

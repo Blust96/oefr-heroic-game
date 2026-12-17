@@ -4,8 +4,16 @@ import { addCameraFx, isWebGL, lit } from "../fx/render";
 import { addSky, addWater } from "../fx/shaders";
 import { Shadows } from "../fx/shadows";
 import { createMoveKeys, facing, readMove, type Dir, type MoveKeys } from "../input";
-import { FX, PLANT, PROP, TILE, TILE_SIZE as T, VILLAGE } from "../sprites";
+import { isUnlocked, loadSave, urlFlags, type Save } from "../progress";
+import { playSfx } from "../sfx";
+import { FX, PLANT, PROP, RIFT, TILE, TILE_SIZE as T, VILLAGE } from "../sprites";
 import { onResize } from "../layout";
+import {
+  TERRITORIES,
+  TERRITORY_ORDER,
+  WAVES_PER_TERRITORY,
+  type TerritoryId,
+} from "../territories";
 import { HINT_FONT, UI_FONT } from "../ui";
 import type { TouchBinding, TouchScene } from "./TouchScene";
 
@@ -46,6 +54,8 @@ type Rect = [c0: number, r0: number, c1: number, r1: number];
 // Ground features, in tiles (inclusive)
 const PLAZA: Rect = [11, 7, 16, 11];
 const PATHS: Rect[] = [
+  [9, 4, 18, 4], // the parvis in front of the Brèches
+  [13, 5, 14, 6], // parvis to the plaza
   [13, 12, 14, 17], // plaza to the gate
   [1, 9, 10, 9], // west road
   [17, 9, 26, 9], // east road
@@ -58,6 +68,35 @@ const inRect = (c: number, r: number, [c0, r0, c1, r1]: Rect): boolean =>
 // Features in pixels
 const POND = { x: 19 * T, y: 3 * T, w: 192, h: 128 };
 const FIELD = { x: 2 * T, y: 11 * T, w: 192, h: 128 };
+// The Brèches stand against the cliff, one per territory in TERRITORY_ORDER,
+// left to right: x of each arch's centre, and the y of their sills.
+const RIFT_X = [332, 408, 484, 560];
+const RIFT_Y = 150;
+/** Half width of the mouth: Constantine enters when her feet reach the sill inside it. */
+const MOUTH = 12;
+/** How close Constantine must come for a Brèche to show its name. */
+const LABEL_RANGE = 90;
+
+export interface SanctuaryData {
+  /** The territory Constantine comes back from: she steps out of its Brèche. */
+  from?: TerritoryId;
+  /** A territory freshly opened by a liberation: its brambles part on arrival. */
+  opened?: TerritoryId;
+}
+
+/** What lights up an open Brèche: its swirl, motes and glow. */
+type Glow =
+  | Phaser.GameObjects.Sprite
+  | Phaser.GameObjects.Particles.ParticleEmitter
+  | Phaser.GameObjects.PointLight;
+
+interface Rift {
+  id: TerritoryId;
+  x: number;
+  open: boolean;
+  label: Phaser.GameObjects.Text;
+}
+
 // Late-afternoon sun from the north-west, relative to the camera centre
 const SUN_OFFSET = { x: -700, y: -900 };
 
@@ -89,6 +128,12 @@ export class SanctuaryScene extends Phaser.Scene {
   private sun: Phaser.GameObjects.Light | null = null;
   private flickers: Flicker[] = [];
   private butterflies: Butterfly[] = [];
+  private rifts: Rift[] = [];
+  private save!: Save;
+  private admin = false;
+  /** Set once Constantine steps into a Brèche, so the fade-out runs once. */
+  private leaving = false;
+  private nextDeny = 0;
   private camTarget = new Phaser.Math.Vector2();
   private lean = new Phaser.Math.Vector2();
   private nextStep = 0;
@@ -101,11 +146,16 @@ export class SanctuaryScene extends Phaser.Scene {
     super("Sanctuary");
   }
 
-  create(): void {
+  create(data: SanctuaryData = {}): void {
     this.webgl = isWebGL(this);
     this.sun = null;
     this.flickers = [];
     this.butterflies = [];
+    this.rifts = [];
+    this.save = loadSave();
+    this.admin = urlFlags().admin;
+    this.leaving = false;
+    this.nextDeny = 0;
     this.rnd = new Phaser.Math.RandomDataGenerator(["sanctuaire-3d"]);
     if (this.webgl) this.lights.enable().setAmbientColor(0x9890b4);
 
@@ -115,9 +165,14 @@ export class SanctuaryScene extends Phaser.Scene {
     this.buildPond(solids);
     this.buildField(solids);
     this.placeScenery(solids);
+    this.buildRifts(solids, data.opened);
     this.addLife();
 
-    this.player = this.physics.add.sprite(13.5 * T, 15.5 * T, "constantine").play("idle-up");
+    // back from a territory, Constantine steps out of its Brèche
+    const from = data.from ? TERRITORY_ORDER.indexOf(data.from) : -1;
+    const [px, py] = from >= 0 ? [RIFT_X[from]!, RIFT_Y + 26] : [13.5 * T, 15.5 * T];
+    if (from >= 0) this.dir = "down";
+    this.player = this.physics.add.sprite(px, py, "constantine").play(`idle-${this.dir}`);
     this.player.body!.setSize(14, 10, false);
     (this.player.body as Phaser.Physics.Arcade.Body).setOffset(9, 20);
     this.player.setCollideWorldBounds(true);
@@ -148,7 +203,12 @@ export class SanctuaryScene extends Phaser.Scene {
 
     this.add.text(8, 6, "Le Sanctuaire", UI_FONT).setScrollFactor(0).setDepth(10_000);
     this.hint = this.add
-      .text(0, 0, "WASD/ZQSD : bouger · T : stade de l'Arbre-Mère · TAB : Faille Noire", HINT_FONT)
+      .text(
+        0,
+        0,
+        "WASD/ZQSD : bouger · Brèche : entrer dans un territoire · T : Arbre-Mère · TAB : carte",
+        HINT_FONT,
+      )
       .setOrigin(1, 1)
       .setScrollFactor(0)
       .setDepth(10_000);
@@ -443,8 +503,8 @@ export class SanctuaryScene extends Phaser.Scene {
 
     // Lanterns along the roads
     for (const [c, r] of [
-      [10.5, 7],
-      [17.5, 7],
+      [11.6, 7],
+      [16.3, 7],
       [10.5, 12.2],
       [17.5, 12.2],
       [12.4, 16.6],
@@ -477,13 +537,13 @@ export class SanctuaryScene extends Phaser.Scene {
 
     // Props
     const props: [number, number, number][] = [
-      [13, 6.3, PROP.bush],
+      [24.6, 7.8, PROP.bush],
       [18.4, 6.6, PROP.bush],
       [1.6, 6.4, PROP.boulder],
       [8.2, 12.6, PROP.seedCrate],
       [12.4, 13.6, PROP.bush],
       [24.5, 10.6, PROP.boulder],
-      [15.6, 4.2, PROP.boulder],
+      [26.6, 6.4, PROP.boulder],
       [7.6, 4.0, PROP.bush],
       [20.6, 12.8, PROP.bush],
     ];
@@ -498,6 +558,134 @@ export class SanctuaryScene extends Phaser.Scene {
     }
     const sign = lit(this.add.image(12.3 * T, 16.2 * T, "plants", PLANT.sign).setOrigin(0.5, 1));
     sign.setDepth(sign.y);
+  }
+
+  // ---------------------------------------------------------------------------
+  // The Brèches: the way into each territory of the Faille Noire
+  // ---------------------------------------------------------------------------
+
+  private buildRifts(solids: Phaser.Physics.Arcade.StaticGroup, opened?: TerritoryId): void {
+    TERRITORY_ORDER.forEach((id, i) => {
+      const m = TERRITORIES[id];
+      const x = RIFT_X[i]!;
+      const y = RIFT_Y;
+      const open = this.admin || isUnlocked(this.save, id);
+      const unseal = open && id === opened;
+      // the sill sits on row 78 of the 80 px frame
+      const gate = lit(
+        this.add
+          .image(x, y, "rift-gate", open && !unseal ? RIFT.open : RIFT.sealed)
+          .setOrigin(0.5, 78 / 80)
+          .setDepth(y),
+      );
+      this.add
+        .image(x, y - 2, "blob-shadow")
+        .setScale(2.2, 0.6)
+        .setDepth(1);
+      // pillars and the back of the arch; a sealed mouth is blocked by its brambles
+      this.solid(solids, x - 19, y - 6, 14, 12);
+      this.solid(solids, x + 19, y - 6, 14, 12);
+      this.solid(solids, x, y - 26, 64, 24);
+      if (!open) this.solid(solids, x, y - 8, MOUTH * 2 + 2, 12);
+
+      const label = this.add
+        .text(x, y - 84, `${m.name}\n${this.riftState(id, open)}`, {
+          ...HINT_FONT,
+          align: "center",
+          color: open ? "#F0FFFF" : "#A49FC8",
+        })
+        .setOrigin(0.5, 1)
+        .setDepth(9_600)
+        .setAlpha(0);
+      this.rifts.push({ id, x, open, label });
+      if (!open) return;
+
+      const swirl = this.add
+        .sprite(x, y - 34, "rift-swirl")
+        .setOrigin(0.5, 26 / 48)
+        .setDepth(y + 0.5)
+        .setTint(m.glow)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .play({ key: "rift-swirl", startFrame: i % 4 });
+      const motes = this.add
+        .particles(x, y - 30, "fx", {
+          frame: [FX.twinkle, FX.dot],
+          emitZone: {
+            type: "random",
+            source: new Phaser.Geom.Ellipse(0, 0, 22, 40),
+          } as Phaser.Types.GameObjects.Particles.ParticleEmitterRandomZoneConfig,
+          frequency: 260,
+          lifespan: 1400,
+          speedY: { min: -16, max: -6 },
+          scale: { start: 0.5, end: 0 },
+          alpha: { start: 0.9, end: 0 },
+          tint: [m.glow, 0xffffff],
+          blendMode: Phaser.BlendModes.ADD,
+        })
+        .setDepth(y + 1);
+      const glows: Glow[] = [swirl, motes];
+      if (this.webgl) {
+        glows.push(this.add.pointlight(x, y - 30, m.glow, 30, 0.22, 0.1).setDepth(y + 1));
+        const l = this.lights.addLight(x, y - 24, 80, m.glow, 0.6, 22);
+        this.tweens.add({ targets: l, intensity: 0.35, duration: 1300, yoyo: true, repeat: -1 });
+      }
+      if (unseal) this.unseal(gate, glows, x, y);
+    });
+  }
+
+  private riftState(id: TerritoryId, open: boolean): string {
+    if (!open) {
+      const prev = TERRITORY_ORDER[TERRITORY_ORDER.indexOf(id) - 1];
+      return prev ? `Scellée : libère d'abord ${TERRITORIES[prev].name}` : "Scellée";
+    }
+    if (this.save.liberated.includes(id)) return "Libéré ✓";
+    const palier = this.save.palier[id] ?? 0;
+    return palier ? `Reprise vague ${palier + 1}/${WAVES_PER_TERRITORY}` : "À reconquérir";
+  }
+
+  /** A liberation opened this Brèche: Mère Nature's brambles part as Constantine arrives. */
+  private unseal(gate: Phaser.GameObjects.Image, glows: Glow[], x: number, y: number): void {
+    for (const g of glows) g.setAlpha(0);
+    this.time.delayedCall(900, () => {
+      gate.setFrame(RIFT.open);
+      this.steps.explode(24, x, y - 30);
+      this.cameras.main.shake(160, 0.003);
+      playSfx(this, "companion-join");
+      this.tweens.add({ targets: glows, alpha: 1, duration: 700 });
+    });
+  }
+
+  /** Walking into an open Brèche enters its territory; a sealed one pushes back. */
+  private updateRifts(time: number): void {
+    const p = this.player;
+    const feet = p.y + 14;
+    // the Brèches stand closer than their names are wide: only the nearest one speaks
+    const nearest = this.rifts.reduce<Rift | null>(
+      (best, r) => (!best || Math.abs(p.x - r.x) < Math.abs(p.x - best.x) ? r : best),
+      null,
+    );
+    const inRange =
+      nearest && Phaser.Math.Distance.Between(p.x, feet, nearest.x, RIFT_Y) < LABEL_RANGE;
+    for (const r of this.rifts) {
+      const shown = inRange && r === nearest;
+      r.label.setAlpha(Phaser.Math.Linear(r.label.alpha, shown ? 1 : 0, 0.2));
+      if (this.leaving || Math.abs(p.x - r.x) > MOUTH) continue;
+      if (r.open && feet < RIFT_Y + 2) this.enter(r.id);
+      else if (!r.open && p.body!.blocked.up && feet < RIFT_Y + 12 && time > this.nextDeny) {
+        this.nextDeny = time + 900;
+        this.cameras.main.shake(120, 0.004);
+        playSfx(this, "ui-deny");
+      }
+    }
+  }
+
+  private enter(id: TerritoryId): void {
+    this.leaving = true;
+    this.player.setVelocity(0, 0);
+    playSfx(this, "ui-confirm");
+    this.tweens.add({ targets: this.player, alpha: 0, scale: 0.6, duration: 380 });
+    this.cameras.main.fadeOut(400, 16, 0, 48);
+    this.time.delayedCall(420, () => this.scene.start("Game", { territory: id }));
   }
 
   // ---------------------------------------------------------------------------
@@ -741,6 +929,7 @@ export class SanctuaryScene extends Phaser.Scene {
 
   override update(time: number): void {
     const p = this.player;
+    if (this.leaving) return;
     const stick = this.touch.active ? this.touch.move : null;
     const move = stick && stick.lengthSq() > 0 ? stick : readMove(this.keys);
     const moving = move.lengthSq() > 0;
@@ -767,6 +956,7 @@ export class SanctuaryScene extends Phaser.Scene {
       f.light.setIntensity(f.base * (0.92 + n * 0.08));
     }
     this.updateButterflies(time);
+    this.updateRifts(time);
     this.shadows.update(sun);
   }
 }

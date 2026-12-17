@@ -33,6 +33,8 @@ import {
   oak,
   plant,
   pondRim,
+  riftGate,
+  riftSwirl,
   sunFlower,
   windmill,
 } from "./sprites/scenery.mjs";
@@ -113,6 +115,8 @@ const SHEETS = {
     "field-bed": { img: fieldBed(), frame: [192, 128], normal: "sprite" },
     plants: { img: frames(14, plant, 8), frame: [16, 32], normal: "sprite" },
     critters: { img: frames(8, critter), frame: [8, 8] },
+    "rift-gate": { img: frames(2, riftGate), frame: [64, 80], normal: "sprite" },
+    "rift-swirl": { img: frames(4, riftSwirl), frame: [32, 48] },
   },
   fx: {
     fx: { img: frames(14, fxFrame, 8), frame: [16, 16] },

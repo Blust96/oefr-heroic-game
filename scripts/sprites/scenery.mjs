@@ -391,3 +391,93 @@ export function critter(i) {
   }
   return g;
 }
+
+// Brèche: the standing stone arch that leads from the village into a territory
+// of the Faille Noire (64x80). Frame 0 open (a dark mouth; the swirl is a
+// separate sprite, tinted per territory), frame 1 sealed by brambles until the
+// previous territory is freed.
+// The Brèche's mouth: under a round arch centred at (32, 30), down to the sill
+const inMouth = (x, y) =>
+  x >= 19 && x < 45 && y < 75 && (y >= 30 || Math.hypot(x + 0.5 - 32, y + 0.5 - 30) < 13);
+
+export function riftGate(k) {
+  const g = new Img(64, 80);
+  const rand = rng(71);
+  const between = (a, b) => a + Math.floor(rand() * (b - a + 1));
+  // the mouth first, so the stones overlap its edge
+  for (let y = 0; y < 80; y++)
+    for (let x = 0; x < 64; x++)
+      if (inMouth(x, y)) g.set(x, y, y > 66 ? P.stoneSeam : k ? P.tarDark : P.ink);
+  // pillars: stacked blocks, each a little offset like rough masonry
+  for (const x0 of [6, 45]) {
+    for (let y = 26; y < 75; y += 8) {
+      // alternate rows jut out a pixel, like rough masonry
+      const w = 13 + (((y / 8) | 0) % 2);
+      const x = x0 - (w - 13) * (x0 < 32 ? 1 : 0);
+      g.rect(x, y, w, 7, P.rim);
+      g.rect(x, y, w, 1, P.rimLight);
+      g.rect(x, y + 7, w, 1, P.rimDark);
+    }
+  }
+  // the arch: wedge stones around the top of the mouth
+  for (let y = 0; y < 40; y++) {
+    for (let x = 0; x < 64; x++) {
+      const d = Math.hypot(x + 0.5 - 32, y + 0.5 - 30);
+      if (y > 30 || d < 13 || d > 26) continue;
+      const a = Math.atan2(y + 0.5 - 30, x + 0.5 - 32);
+      const seam = Math.abs(((a / Math.PI) * 7) % 1) < 0.08;
+      g.set(x, y, seam ? P.rimDark : d > 24 ? P.rimLight : d < 15 ? P.rimDark : P.rim);
+    }
+  }
+  // keystone with a rune of the Graine-Lumière
+  g.rect(28, 2, 8, 11, P.rimLight);
+  g.rect(29, 3, 6, 9, P.rim);
+  g.rect(31, 5, 2, 5, k ? P.rimDark : P.sunLight);
+  g.rect(30, 7, 4, 1, k ? P.rimDark : P.sun);
+  // moss and lichen in the joints
+  for (let i = 0; i < 14; i++) {
+    const x = between(4, 59);
+    const y = between(10, 74);
+    if (g.alpha(x, y) && !inMouth(x, y)) g.set(x, y, i % 3 ? P.leafDark : P.lichen);
+  }
+  // a stone sill at the foot
+  g.rect(16, 74, 32, 3, P.rimDark);
+  g.rect(16, 74, 32, 1, P.rim);
+  if (k) {
+    // brambles of Mère Nature woven across the mouth
+    for (let i = 0; i < 9; i++) {
+      const y0 = 22 + i * 6;
+      g.thick(19, y0 + between(-3, 3), 44, y0 + between(-6, 6), 0.8, P.leafDeep);
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = between(19, 44);
+      const y = between(20, 72);
+      if (inMouth(x, y)) g.set(x, y, i % 4 ? P.leafDark : P.error);
+    }
+  }
+  g.outline(P.ink);
+  return g;
+}
+
+// The swirl inside an open Brèche (32x48, 4 frames), white so the game tints
+// it with the territory's colour and adds it over the dark mouth.
+export function riftSwirl(k) {
+  const g = new Img(32, 48);
+  const cx = 16;
+  const cy = 26;
+  for (let y = 0; y < 48; y++) {
+    for (let x = 0; x < 32; x++) {
+      const dx = (x + 0.5 - cx) / 13;
+      const dy = (y + 0.5 - cy) / 21;
+      const d = Math.hypot(dx, dy);
+      if (d > 1) continue;
+      // two spiral arms (half-turn symmetric), an eighth of a turn per frame
+      const a = Math.atan2(dy, dx) + d * 7 - (k * Math.PI) / 4;
+      const arm = (Math.cos(a * 2) + 1) / 2;
+      const glow = (1 - d) * 0.6 + arm * (1 - d * 0.7) * 0.6;
+      const v = Math.round(Math.min(1, glow) * 4) / 4;
+      if (v > 0) g.set(x, y, withAlpha(P.white, Math.round(v * 230)));
+    }
+  }
+  return g;
+}

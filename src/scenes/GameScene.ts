@@ -813,7 +813,7 @@ export class GameScene extends Phaser.Scene {
     // safe at a palier: the whole loot comes home
     this.bank(1);
     this.cameras.main.fadeOut(500, 16, 0, 48);
-    this.time.delayedCall(520, () => this.scene.start("Sanctuary"));
+    this.time.delayedCall(520, () => this.scene.start("Sanctuary", { from: this.tid }));
   }
 
   /** Last wave: the territory is freed and opens the next one. */
@@ -834,14 +834,16 @@ export class GameScene extends Phaser.Scene {
     );
     this.time.delayedCall(5000, () => {
       this.cameras.main.fadeOut(600, 16, 0, 48);
-      this.time.delayedCall(620, () => this.scene.start("Map"));
+      this.time.delayedCall(620, () =>
+        this.scene.start("Sanctuary", { from: this.tid, opened: unlocks?.id }),
+      );
     });
   }
 
   /** TAB mid-run: running away keeps half the loot (between waves at a palier, all of it). */
   private leave(): void {
     if (!this.over) this.bank(this.choosing ? 1 : 0.5);
-    this.scene.start("Sanctuary");
+    this.scene.start("Sanctuary", { from: this.tid });
   }
 
   private bank(share: number): void {
