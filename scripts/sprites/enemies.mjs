@@ -1,6 +1,6 @@
 // Les armées fossiles, their projectiles' residues (mud, tar) and Mazoutor.
 
-import { Img, P, hex, rng, withAlpha } from "./core.mjs";
+import { Img, P, rng, withAlpha } from "./core.mjs";
 
 // A lump of oily mud, shaded, with a tar fleck
 function mudBall(g, x, y, r) {
@@ -129,57 +129,6 @@ export function tarTrail() {
   g.line(8, 6, 13, 5, withAlpha(P.data, 200));
   g.line(14, 5, 17, 5, withAlpha(P.teal, 200));
   g.line(18, 10, 22, 10, withAlpha(P.primary, 160));
-  return g;
-}
-
-// Gaz: les Pouffeurs, small greenish clouds that explode on contact
-export function pouffeur(f) {
-  const g = new Img(32, 32);
-  const b = [0, -1, -2, -1][f];
-  const s = [0, 0.5, 1, 0.5][f];
-  const blobs = [
-    [16, 17, 7],
-    [10, 19, 5],
-    [22, 19, 5],
-    [12.5, 12.5, 4.5],
-    [19.5, 12, 5],
-  ];
-  for (const [x, y, r] of blobs) g.disc(x, y + b, r + s, P.gas);
-  g.shade(P.gas, P.gasLight, P.gasDark, 2);
-  g.disc(12, 11 + b, 1.5, P.gasLight, "clip");
-  // face: beady eyes, cheeks full, "o" mouth puffing
-  g.rect(12, 16 + b, 2, 2, P.eye);
-  g.rect(19, 16 + b, 2, 2, P.eye);
-  g.set(12, 16 + b, P.white);
-  g.set(19, 16 + b, P.white);
-  g.set(10, 19 + b, P.gasDark);
-  g.set(22, 19 + b, P.gasDark);
-  g.ellipse(16.5, 21 + b, 1.6, 1.4 + s * 0.6, P.gasDeep);
-  g.outline(hex("#2B3A12"));
-  // stinky wisps
-  const w = withAlpha(P.gasLight, 150);
-  g.set(4, 12 - f, w);
-  g.set(5, 11 - f, w);
-  g.set(27, 9 + (f % 2), w);
-  g.set(28, 8 + (f % 2), w);
-  return g;
-}
-
-export function pouffeurBoom(k) {
-  const g = new Img(32, 32);
-  const fade = Math.max(0, 255 - k * 40);
-  const r = 4 + k * 2.4;
-  if (k < 2) g.disc(16, 16, 6 - k * 2, P.white);
-  g.ring(16, 16, r, 2, withAlpha(P.gasLight, fade));
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 + k * 0.2;
-    g.disc(
-      16 + Math.cos(a) * r,
-      16 + Math.sin(a) * r,
-      Math.max(0.8, 3.2 - k * 0.45),
-      withAlpha(i % 2 ? P.gas : P.gasDark, fade),
-    );
-  }
   return g;
 }
 

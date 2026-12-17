@@ -152,6 +152,8 @@ export class GameScene extends Phaser.Scene {
   private wave = 0;
   private spec: WaveSpec | null = null;
   private spawnQueue: EnemyKind[] = [];
+  /** Monsters still rising out of their fissure: the wave isn't over yet. */
+  private rising = 0;
   private nextSpawn = 0;
   private betweenWaves = false;
   private choosing = false;
@@ -178,6 +180,8 @@ export class GameScene extends Phaser.Scene {
     this.tdef = TERRITORY_DEFS[this.tid];
     const firstWave = data.wave ?? this.flags.wave ?? (this.save.palier[this.tid] ?? 0) + 1;
     this.wave = Phaser.Math.Clamp(firstWave, 1, WAVES_PER_TERRITORY) - 1;
+    // resuming at a palier: the empty arena is not a cleared wave
+    this.betweenWaves = true;
 
     this.webgl = isWebGL(this);
     if (this.webgl) this.lights.enable().setAmbientColor(this.tdef.ambient);
@@ -269,6 +273,7 @@ export class GameScene extends Phaser.Scene {
     this.wave = 0;
     this.spec = null;
     this.spawnQueue = [];
+    this.rising = 0;
     this.nextSpawn = 0;
     this.betweenWaves = false;
     this.choosing = false;
@@ -321,6 +326,12 @@ export class GameScene extends Phaser.Scene {
       },
       get reduceEffects() {
         return g().flags.reduce;
+      },
+      get playerLife() {
+        return g().hp / PLAYER_MAX;
+      },
+      get seedLife() {
+        return g().seedHp / SEED_MAX;
       },
       get hud() {
         return g().hud;
@@ -836,7 +847,9 @@ export class GameScene extends Phaser.Scene {
     this.fx.drops.explode(6, at.x, feet);
     if (big) this.telegraph({ x: at.x, y: feet, r: 30 }, 1000, 0xf050f8);
     const elite = Math.random() < (this.spec?.elite ?? 0) && !big;
+    this.rising++;
     this.time.delayedCall(big ? 1000 : 550, () => {
+      this.rising--;
       if (this.over) return;
       this.fx.puffs.explode(big ? 12 : 5, at.x, feet - 4);
       this.flash(at.x, feet, 0x8f80ff, big ? 140 : 70, 1.2, 400);
@@ -936,6 +949,7 @@ export class GameScene extends Phaser.Scene {
       !this.betweenWaves &&
       this.wave > 0 &&
       !this.spawnQueue.length &&
+      !this.rising &&
       this.enemies.countActive() === 0
     )
       this.waveCleared();

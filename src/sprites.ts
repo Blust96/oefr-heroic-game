@@ -136,8 +136,6 @@ const ANIMS: AnimDef[] = [
   ["visqueux-throw", "visqueux", range(4, 7), 10, 0],
   ["mud-glob", "mud-glob", [0, 1], 10, -1],
   ["mud-splat", "mud-splat", range(0, 3), 16, 0],
-  ["pouffeur-move", "pouffeur", range(0, 3), 8, -1],
-  ["pouffeur-boom", "pouffeur", range(4, 9), 18, 0],
   ["golem-move", "golem", range(0, 3), 4, -1],
   ["rouilleux-move", "rouilleux", range(0, 3), 8, -1],
   ["mazoutor-move", "mazoutor", [0, 1], 2, -1],

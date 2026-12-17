@@ -27,8 +27,6 @@ import {
   mudGlob,
   mudPuddle,
   mudSplat,
-  pouffeur,
-  pouffeurBoom,
   rouilleux,
   tarTrail,
   visqueux,
@@ -71,11 +69,6 @@ const SHEETS = {
     // row 0: move, row 1: throw
     visqueux: {
       img: sheet([...range(4).map((f) => visqueux(f)), ...range(4).map((k) => visqueux(k, k))], 4),
-      frame: [32, 32],
-      normal: "sprite",
-    },
-    pouffeur: {
-      img: sheet([...range(4).map(pouffeur), ...range(6).map(pouffeurBoom)], 4),
       frame: [32, 32],
       normal: "sprite",
     },

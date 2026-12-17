@@ -99,6 +99,9 @@ export interface Faille {
   readonly trapLevel: number;
   /** Accessibility option: soften control inversion and screen blur. */
   readonly reduceEffects: boolean;
+  /** Constantine's and the Graine-Lumière's life, 0..1 (healers pick the most wounded). */
+  readonly playerLife: number;
+  readonly seedLife: number;
   readonly fx: Emitters;
   readonly hud: HudScene;
   readonly bus: Phaser.Events.EventEmitter;
