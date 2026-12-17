@@ -33,7 +33,7 @@ const CRACHEUR = {
   /** From the inhale to the shot (the throat glows meanwhile). */
   windup: 320,
   shotSpeed: 105,
-  /** Shots per spit on reinforced waves (11-20). */
+  /** Shots per spit on reinforced waves (wave 3). */
   fanReinforced: 3,
   /** Chance a shot leaves a tar splat where it pops. */
   splat: 0.3,
