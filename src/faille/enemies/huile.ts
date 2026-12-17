@@ -39,7 +39,17 @@ export const OIL_WARN = 0xffa040;
 // Rouilleux mortars: reach, time between shells, blast radius, aim scatter
 const MORTAR = { range: 150, every: [4200, 6200], radius: 18, scatter: 16, warn: 1000 };
 // Stains on the screen: life alone and with Ondine wiping, size, max at once
-const STAIN = { life: 4000, ondineLife: 1500, scale: [1.6, 2.6], reduceScale: [1, 1.4], max: 7 };
+const STAIN = {
+  life: 4000,
+  ondineLife: 1500,
+  scale: [0.9, 1.45],
+  reduceScale: [0.6, 0.85],
+  alpha: 0.82,
+  reduceAlpha: 0.45,
+  /** The blurred patch around a stain, relative to its size. */
+  halo: 1.7,
+  max: 6,
+};
 // Oil left on the floor: slip time while standing in it, slick lifetime
 const OIL = { slipMs: 450, slickMs: 5200 };
 // Pince rouillée: how long it holds a companion, its squeeze, the drag speed
@@ -83,7 +93,7 @@ class OilScreen {
     if (f.webgl && !f.reduceEffects) {
       this.maskLayer = scene.make.container({ x: 0, y: 0 }, false).setScrollFactor(0);
       const pf = scene.cameras.main.filters.external.addParallelFilters();
-      pf.top.addBlur(1, 2, 2, 1.4, 0xd0b090, 6);
+      pf.top.addBlur(2, 4, 4, 2, 0xd8c0a0, 8);
       pf.top.addMask(this.maskLayer);
       pf.blend.blendMode = Phaser.BlendModes.NORMAL;
       pf.blend.amount = 1;
@@ -126,7 +136,7 @@ class OilScreen {
         .setScale(s * 1.4)
         .setAngle(Phaser.Math.Between(-20, 20))
         .setFlipX(Math.random() < 0.5)
-        .setAlpha(reduce ? 0.5 : 0.92);
+        .setAlpha(reduce ? STAIN.reduceAlpha : STAIN.alpha);
       scene.tweens.add({ targets: img, scale: s, duration: 140, ease: "Back.easeOut" });
       // the oil slowly runs down the glass
       scene.tweens.add({
@@ -138,10 +148,10 @@ class OilScreen {
       });
       let mask: Phaser.GameObjects.Image | null = null;
       if (this.maskLayer) {
-        // the blurred patch is a little wider than the stain itself
+        // the blurred patch is wider than the stain itself
         mask = scene.make
           .image({ x, y, key: "rouille-splat", frame }, false)
-          .setScale(s * 1.35)
+          .setScale(s * STAIN.halo)
           .setAngle(img.angle)
           .setFlipX(img.flipX);
         this.maskLayer.add(mask);
@@ -181,11 +191,11 @@ class OilScreen {
       const left = s.until - time;
       if (ondine && !s.wiped && left < 600) this.wipe(s);
       const fade = Phaser.Math.Clamp(left / 900, 0, 1);
-      s.img.setAlpha((this.f.reduceEffects ? 0.5 : 0.92) * fade);
+      s.img.setAlpha((this.f.reduceEffects ? STAIN.reduceAlpha : STAIN.alpha) * fade);
       s.mask
         ?.setAlpha(fade)
         .setPosition(s.img.x, s.img.y)
-        .setScale(s.img.scaleX * 1.35, s.img.scaleY * 1.35);
+        .setScale(s.img.scaleX * STAIN.halo, s.img.scaleY * STAIN.halo);
       if (left <= 0) this.remove(s);
     }
   }
@@ -235,6 +245,7 @@ function oilScreen(f: Faille): OilScreen {
   let s = screens.get(f);
   if (!s) {
     const screen = new OilScreen(f);
+    slipStatusUntil = 0;
     screens.set(f, screen);
     f.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => screen.destroy());
     s = screen;
@@ -248,6 +259,9 @@ export function splatScreen(f: Faille, n: number, at?: { x: number; y: number })
   oilScreen(f).splat(n, at ? at.x - cam.scrollX : undefined, at ? at.y - cam.scrollY : undefined);
 }
 
+/** Until when the "Ça glisse !" status shows. */
+let slipStatusUntil = 0;
+
 /** Each frame: stains fade (and Ondine wipes them); oil on the floor makes Constantine slide. */
 export function updateOil(f: Faille, time: number): void {
   oilScreen(f).update(time);
@@ -258,9 +272,13 @@ export function updateOil(f: Faille, time: number): void {
     const dy = (p.y + 10 - z.y) / z.ry;
     if (dx * dx + dy * dy < 1) {
       f.slipPlayer(OIL.slipMs);
-      f.setStatus("glisse", "Ça glisse !");
-      f.time.delayedCall(OIL.slipMs, () => f.setStatus("glisse", null));
+      if (!slipStatusUntil) f.setStatus("glisse", "Ça glisse !");
+      slipStatusUntil = time + OIL.slipMs;
     }
+  }
+  if (slipStatusUntil && time > slipStatusUntil) {
+    slipStatusUntil = 0;
+    f.setStatus("glisse", null);
   }
 }
 

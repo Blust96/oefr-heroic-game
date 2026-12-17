@@ -348,7 +348,6 @@ export function buildRouilleArena(scene: Phaser.Scene): Arena {
   });
   const W = room.width;
   const H = room.height;
-  if (location.search.includes("overview")) scene.cameras.main.setZoom(0.58); // DEBUG-OVERVIEW
   const floor = new Phaser.Geom.Rectangle(
     T,
     SEA_ROWS * T + 16,
