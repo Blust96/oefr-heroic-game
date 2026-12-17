@@ -19,6 +19,7 @@ This project uses **Phaser 4**, not Phaser 3. Many Phaser 3 APIs (`preFX`, `post
 - `src/fx/`: rendering helpers. `render.ts` (`isWebGL`, `lit`, `addCameraFx`), `shaders.ts` (GLSL objects and the grade filter), `shadows.ts` (blob shadows).
 - `src/autotile.ts`: 3/4-view wall tops and contact shadows, shared by the arena and the village.
 - `src/sprites.ts`: loading, frame constants and animations. `src/input.ts`: movement keys. `src/ui.ts`: text styles.
+- `src/sfx.ts`: sound loading, `playSfx` (pitch variation, per-key throttle, voice cap), ambience loops, volume and mute (saved in the browser, M key and the HUD button). Territory code plays sounds with `f.sfx(key)`.
 - Open the village directly with `?scene=Sanctuary`, a territory with `?territory=cendres&wave=11`, and add `&admin` for every arm and companion, invincibility and N to skip a wave.
 
 ## Good practice
@@ -69,8 +70,17 @@ All art is drawn in code: `scripts/sprites/<type>.mjs` (characters, enemies, com
 - `pnpm sprites` writes `public/assets/sprites/<type>/<key>.png` (plus `<key>_n.png` normal maps), `src/sheets.gen.ts` (the table the game loads) and `resources/sprites-preview.png`. Never edit these outputs by hand.
 - Frame indexes (`TILE`, `WALL`, `DECOR`, ...) live in `src/sprites.ts` and must follow the frame order in the generator.
 
+## Sound
+
+All sound is synthesised in code too: `scripts/sfx/<group>.mjs` (player, game, arms, territories) renders each sound on the small synth in `scripts/sfx/core.mjs`, and `scripts/generate-sfx.mjs` lists them, with a loudness target per sound.
+
+- `pnpm sfx` writes `public/assets/sfx/<key>.wav` (22050 Hz mono, `<key>-<n>.wav` for variants) and `src/sfx.gen.ts` (the key table, and the `SfxKey` type). Never edit these outputs by hand. It prints each file's length, peak and loudness, and checks the ambience loop seams.
+- Keep randomness seeded (the `r` passed to each sound) so the files stay the same between runs. Tune how often and how loud a key plays in the `TUNING` table of `src/sfx.ts`.
+- Frequent sounds (shots, steps, hits) stay quiet and throttled; purification sounds joyful, never like a death.
+
 ## Commands
 
 - `pnpm dev`: dev server on http://localhost:8080
 - `pnpm check`: typecheck + lint + format check (also run by the pre-commit hook)
 - `pnpm build`: production build into `dist/`
+- `pnpm sfx`: regenerate the sound effects

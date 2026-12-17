@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { TERRITORY_ANIMS } from "../faille/arenas";
 import { urlFlags } from "../progress";
+import { initSound, loadSfx } from "../sfx";
 import { createAnimations, loadSprites } from "../sprites";
 
 export class BootScene extends Phaser.Scene {
@@ -10,10 +11,12 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     loadSprites(this);
+    loadSfx(this);
   }
 
   create(): void {
     createAnimations(this.anims, TERRITORY_ANIMS);
+    initSound(this.game);
     // ?scene=Sanctuary opens the village directly, ?territory=<id> a territory
     // (handy while iterating on art); otherwise the map of the Faille Noire
     const q = new URLSearchParams(window.location.search);

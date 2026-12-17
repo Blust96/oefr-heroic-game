@@ -1,5 +1,6 @@
 import type Phaser from "phaser";
 import type { HudScene } from "../scenes/HudScene";
+import type { SfxKey, SfxOpts } from "../sfx";
 import type { CompanionId, TerritoryMeta, ToolId } from "../territories";
 import type { Companion } from "./companion";
 import type { Enemy } from "./enemy";
@@ -167,6 +168,11 @@ export interface Faille {
   glowFor(obj: Phaser.GameObjects.Sprite, color: number, radius: number, intensity: number): void;
   /** World point under the cursor (or ahead of the aim stick). */
   aimPoint(): Phaser.Math.Vector2;
+  /**
+   * Plays a sound effect (keys in src/sfx.gen.ts). Pass `at` to pan it with the
+   * camera; pitch, throttle and voice cap are handled by src/sfx.ts.
+   */
+  sfx(key: SfxKey, opts?: SfxOpts): void;
 }
 
 /** The room itself, built by a territory. */

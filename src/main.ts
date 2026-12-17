@@ -34,4 +34,8 @@ const config: Phaser.Types.Core.GameConfig = {
   scene: [BootScene, MapScene, GameScene, SanctuaryScene, HudScene, TouchScene],
 };
 
-export default new Phaser.Game(config);
+const game = new Phaser.Game(config);
+// dev only: lets browser tests reach the game (sounds playing, scenes)
+if (import.meta.env.DEV) (window as Window & { __game?: Phaser.Game }).__game = game;
+
+export default game;
