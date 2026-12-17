@@ -1016,7 +1016,7 @@ export class GameScene extends Phaser.Scene {
         now < this.rayonUntil ? "Rayon" : "",
         now < this.briseUntil ? "Brise" : "",
         now < this.shieldUntil ? "Protégé" : "",
-        now < this.invertUntil ? "⇄ Commandes inversées" : "",
+        now < this.invertUntil ? "Commandes inversées !" : "",
         ...this.statuses.values(),
       ].filter(Boolean),
       tools: TOOL_ORDER.map((id, i) => ({

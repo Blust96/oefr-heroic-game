@@ -173,21 +173,22 @@ export class HudScene extends Phaser.Scene {
     const { width } = this.scale;
     const w = 230;
     const c = this.add.container(width + w, 70);
+    const body = this.add.text(-w + 44, 20, text, {
+      ...UI_FONT,
+      fontSize: "8px",
+      wordWrap: { width: w - 52 },
+    });
+    // the card grows with the description (bosses get two or three lines more)
+    const h = Math.max(52, body.y + body.height + 6);
     const bg = this.add.graphics();
-    bg.fillStyle(0x100030, 0.85).fillRoundedRect(-w, 0, w, 52, 5);
-    bg.lineStyle(1, 0xf050f8, 0.9).strokeRoundedRect(-w, 0, w, 52, 5);
+    bg.fillStyle(0x100030, 0.85).fillRoundedRect(-w, 0, w, h, 5);
+    bg.lineStyle(1, 0xf050f8, 0.9).strokeRoundedRect(-w, 0, w, h, 5);
     c.add(bg);
     // bosses are drawn big: shrink their portrait to fit the card
-    const portrait = this.add.sprite(-w + 22, 26, texture, 0);
+    const portrait = this.add.sprite(-w + 22, h / 2, texture, 0);
     c.add(portrait.setScale(Math.min(1, 40 / Math.max(portrait.width, portrait.height))));
     c.add(this.add.text(-w + 44, 6, name, { ...UI_FONT, color: "#F050F8" }));
-    c.add(
-      this.add.text(-w + 44, 20, text, {
-        ...UI_FONT,
-        fontSize: "8px",
-        wordWrap: { width: w - 52 },
-      }),
-    );
+    c.add(body);
     this.fiche = c;
     this.tweens.chain({
       targets: c,
