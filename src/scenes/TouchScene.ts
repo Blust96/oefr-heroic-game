@@ -162,8 +162,16 @@ export class TouchScene extends Phaser.Scene {
     );
   }
 
+  /**
+   * The game's own fullscreen button. Not inside the landing page's play layer, which is
+   * already fullscreen (leaving fullscreen there returns to the landing page).
+   */
+  private get fullscreenButton(): boolean {
+    return this.scale.fullscreen.available && window.self === window.top;
+  }
+
   private onFullButton(x: number, y: number): boolean {
-    return this.scale.fullscreen.available && this.buttonRect(FULL_SLOT).contains(x, y);
+    return this.fullscreenButton && this.buttonRect(FULL_SLOT).contains(x, y);
   }
 
   private onDown(p: Phaser.Input.Pointer): void {
@@ -225,7 +233,7 @@ export class TouchScene extends Phaser.Scene {
   override update(): void {
     const g = this.gfx.clear();
     const show = this.usingTouch && this.binding !== null;
-    const full = show && this.scale.fullscreen.available;
+    const full = show && this.fullscreenButton;
     this.swapText.setVisible(show);
     this.fullText.setVisible(full);
     if (!show) {
