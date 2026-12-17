@@ -1,0 +1,3 @@
+{
+  "_aide": "Associe une clé de sprite à un fichier de public/assets. Exemple : \"comp.sol\": \"sprites/sol.png\" ou \"mob.golem\": { \"file\": \"sprites/golem.png\", \"height\": 20 }. Les clés qui commencent par _ sont ignorées. Liste des clés : voir public/assets/README.md."
+}

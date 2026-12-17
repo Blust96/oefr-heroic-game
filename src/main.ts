@@ -1,22 +1,20 @@
 import Phaser from "phaser";
 import { BootScene } from "./scenes/BootScene";
-import { GameScene } from "./scenes/GameScene";
+import { ConstantineScene } from "./scenes/ConstantineScene";
 
+// Résolution interne x2 (village 480x300) ou x2,5 (arène 384x240) : même ratio 16/10.
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: "game",
-  width: 1280,
-  height: 720,
-  backgroundColor: "#1d1d2b",
-  physics: {
-    default: "arcade",
-    arcade: { gravity: { x: 0, y: 0 }, debug: false },
-  },
+  width: 960,
+  height: 600,
+  pixelArt: true,
+  backgroundColor: "#000000",
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, GameScene],
+  scene: [BootScene, ConstantineScene],
 };
 
 export default new Phaser.Game(config);
