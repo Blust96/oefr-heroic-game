@@ -8,21 +8,22 @@ const STICK = {
   deadzone: 0.2, // below this share of the radius a stick reads as centred
   fullSpeed: 0.7, // the move stick reaches full speed this far out
   fireAt: 0.35, // the aim stick fires once pushed this far
-  rest: { x: 70, y: 62 }, // where the idle sticks are drawn, from the bottom corners
+  rest: { x: 70, y: 62 }, // where the sticks sit, from the bottom corners
+  grab: 2.2, // a touch within this many radii of a stick takes it
 };
 // The button that swaps between the Faille Noire and the Sanctuaire
 const SWAP = { w: 74, h: 18, margin: 6 };
 
 export interface TouchBinding {
   swapLabel: string;
-  /** Show the aim stick. Without it, a thumb anywhere moves Constantine. */
+  /** Show the aim stick (the Sanctuaire has nothing to shoot). */
   aim: boolean;
   onSwap: () => void;
   /** Any tap outside the swap button, used to restart after a game over. */
   onTap?: () => void;
 }
 
-/** A floating stick: it appears under the thumb and its base trails a thumb pulled too far. */
+/** A stick fixed in its corner: only the knob moves, and it never leaves the ring. */
 class Stick {
   pointerId = -1;
   readonly base = new Phaser.Math.Vector2();
@@ -38,20 +39,19 @@ class Stick {
     return Phaser.Math.Clamp((t - STICK.deadzone) / (1 - STICK.deadzone), 0, 1);
   }
 
-  grab(p: Phaser.Input.Pointer): void {
-    this.pointerId = p.id;
-    this.base.set(p.x, p.y);
-    this.offset.reset();
+  reaches(p: Phaser.Input.Pointer): boolean {
+    return this.base.distance(p) <= STICK.radius * STICK.grab;
   }
 
+  grab(p: Phaser.Input.Pointer): void {
+    this.pointerId = p.id;
+    this.drag(p);
+  }
+
+  /** A thumb that slides off the ring keeps the stick, pinned at the edge. */
   drag(p: Phaser.Input.Pointer): void {
     this.offset.set(p.x - this.base.x, p.y - this.base.y);
-    const len = this.offset.length();
-    if (len > STICK.radius) {
-      const pull = this.offset.clone().scale((len - STICK.radius) / len);
-      this.base.add(pull);
-      this.offset.subtract(pull);
-    }
+    if (this.offset.length() > STICK.radius) this.offset.setLength(STICK.radius);
   }
 
   release(): void {
@@ -113,8 +113,11 @@ export class TouchScene extends Phaser.Scene {
   create(): void {
     const device = this.sys.game.device;
     this.usingTouch = device.input.touch && !device.os.desktop;
+    const { width, height } = this.scale;
     this.moveStick = new Stick();
+    this.moveStick.base.set(STICK.rest.x, height - STICK.rest.y);
     this.aimStick = new Stick();
+    this.aimStick.base.set(width - STICK.rest.x, height - STICK.rest.y);
     this.gfx = this.add.graphics();
     this.swapText = this.add
       .text(
@@ -156,9 +159,8 @@ export class TouchScene extends Phaser.Scene {
       return;
     }
     this.binding?.onTap?.();
-    const aims = this.binding?.aim && p.x >= this.scale.width / 2;
-    const stick = aims ? this.aimStick : this.moveStick;
-    if (!stick.held) stick.grab(p);
+    const stick = this.binding?.aim && this.aimStick.reaches(p) ? this.aimStick : this.moveStick;
+    if (!stick.held && stick.reaches(p)) stick.grab(p);
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
@@ -183,34 +185,21 @@ export class TouchScene extends Phaser.Scene {
     this.swapText.setVisible(show);
     if (!show) return;
 
-    const { width, height } = this.scale;
-    this.drawStick(g, this.moveStick, STICK.rest.x, height - STICK.rest.y, 0xf0ffff);
-    if (this.binding?.aim)
-      this.drawStick(
-        g,
-        this.aimStick,
-        width - STICK.rest.x,
-        height - STICK.rest.y,
-        this.firing ? 0xffd23f : 0xf0ffff,
-      );
+    this.drawStick(g, this.moveStick, 0xf0ffff);
+    if (this.binding?.aim) this.drawStick(g, this.aimStick, this.firing ? 0xffd23f : 0xf0ffff);
 
     const r = this.swapRect();
     g.fillStyle(0x100030, 0.6).fillRoundedRect(r.x, r.y, r.width, r.height, 4);
     g.lineStyle(1, 0xa49fc8, 0.8).strokeRoundedRect(r.x, r.y, r.width, r.height, 4);
   }
 
-  private drawStick(
-    g: Phaser.GameObjects.Graphics,
-    s: Stick,
-    restX: number,
-    restY: number,
-    tint: number,
-  ): void {
-    const x = s.held ? s.base.x : restX;
-    const y = s.held ? s.base.y : restY;
+  private drawStick(g: Phaser.GameObjects.Graphics, s: Stick, tint: number): void {
+    const { x, y } = s.base;
+    // the ring holds the whole knob, even pushed to the edge
+    const ring = STICK.radius + STICK.knob;
     const alpha = s.held ? 0.5 : 0.18;
-    g.fillStyle(0x100030, alpha * 0.8).fillCircle(x, y, STICK.radius + STICK.knob / 2);
-    g.lineStyle(2, tint, alpha).strokeCircle(x, y, STICK.radius + STICK.knob / 2);
+    g.fillStyle(0x100030, alpha * 0.8).fillCircle(x, y, ring);
+    g.lineStyle(2, tint, alpha).strokeCircle(x, y, ring);
     g.fillStyle(tint, alpha + 0.15).fillCircle(x + s.offset.x, y + s.offset.y, STICK.knob);
   }
 }
