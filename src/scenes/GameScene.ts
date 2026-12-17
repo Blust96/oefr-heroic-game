@@ -261,8 +261,6 @@ export class GameScene extends Phaser.Scene {
         : `${this.meta.name}\n« ${this.meta.intro} »`,
       2400,
     );
-    // resuming at wave N leaves wave N-1 "running" and empty: don't count it as cleared
-    this.betweenWaves = true;
     this.time.delayedCall(firstWave > 1 ? 1600 : 2600, () => this.startWave());
   }
 
