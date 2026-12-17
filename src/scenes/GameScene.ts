@@ -366,6 +366,17 @@ export class GameScene extends Phaser.Scene {
         this.slipUntil = Math.max(this.slipUntil, this.time.now + ms);
       },
       shoot: (opts) => this.shoot(opts),
+      clearShots: (x, y, r) => {
+        let n = 0;
+        for (const o of this.shots.getChildren()) {
+          const s = o as Phaser.Physics.Arcade.Sprite;
+          if (s.active && Phaser.Math.Distance.Between(s.x, s.y, x, y) < r) {
+            this.popShot(s);
+            n++;
+          }
+        }
+        return n;
+      },
       addZone: (z) => {
         this.zones.push(z);
         return z;

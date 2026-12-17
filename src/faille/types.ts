@@ -141,6 +141,8 @@ export interface Faille {
   slipPlayer(ms: number): void;
 
   shoot(opts: ShotOpts): Phaser.Physics.Arcade.Sprite | null;
+  /** Pops the enemy shots within `r` of (x, y) (Souffle-Vent); returns how many. */
+  clearShots(x: number, y: number, r: number): number;
   addZone(z: GroundZone): GroundZone;
   removeZone(z: GroundZone): void;
   /** Mark the ground where a strong attack lands, `ms` before it does (one second, by the rules). */
