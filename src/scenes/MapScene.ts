@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { COMPANIONS } from "../faille/companions";
 import { TOOLS } from "../faille/tools";
+import { onResize } from "../layout";
 import { isUnlocked, loadSave, urlFlags, type Save } from "../progress";
 import { FX } from "../sprites";
 import {
@@ -16,6 +17,8 @@ import type { TouchBinding, TouchScene } from "./TouchScene";
 // order they are freed. A freed territory opens the next one and its arms.
 
 const CARD = { w: 136, h: 190, gap: 14, y: 84 };
+/** Backdrop width: wider than any landscape screen, so a resize never shows its edge. */
+const SPAN = 2400;
 
 export class MapScene extends Phaser.Scene {
   private save!: Save;
@@ -32,18 +35,17 @@ export class MapScene extends Phaser.Scene {
     this.save = loadSave();
     this.admin = urlFlags().admin;
     this.cards = [];
-    const { width, height } = this.scale;
     // start on the first territory still to free
     const next = TERRITORY_ORDER.findIndex((t) => !this.save.liberated.includes(t) && this.open(t));
     this.selected = Math.max(0, next);
 
     const bg = this.add.graphics();
-    bg.fillGradientStyle(0x100030, 0x100030, 0x2a1f4d, 0x2a1f4d, 1).fillRect(0, 0, width, height);
+    bg.fillGradientStyle(0x100030, 0x100030, 0x2a1f4d, 0x2a1f4d, 1).fillRect(0, 0, SPAN, SPAN);
     // the rift: a jagged crack running under the cards, glowing violet
     const crack = this.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
     const rnd = new Phaser.Math.RandomDataGenerator(["faille-map"]);
     const pts: Phaser.Math.Vector2[] = [];
-    for (let x = -10; x <= width + 10; x += 22)
+    for (let x = -10; x <= SPAN; x += 22)
       pts.push(new Phaser.Math.Vector2(x, CARD.y + CARD.h / 2 + rnd.between(-10, 10)));
     crack.lineStyle(9, 0x5840ff, 0.25).strokePoints(pts);
     crack.lineStyle(3, 0xf050f8, 0.6).strokePoints(pts);
@@ -53,7 +55,7 @@ export class MapScene extends Phaser.Scene {
       frame: [FX.ember, FX.dust],
       emitZone: {
         type: "random",
-        source: new Phaser.Geom.Rectangle(0, CARD.y + 60, width, 70),
+        source: new Phaser.Geom.Rectangle(0, CARD.y + 60, SPAN, 70),
       } as Phaser.Types.GameObjects.Particles.ParticleEmitterRandomZoneConfig,
       frequency: 90,
       lifespan: 2600,
@@ -63,31 +65,30 @@ export class MapScene extends Phaser.Scene {
       blendMode: Phaser.BlendModes.ADD,
     });
 
-    this.add
-      .text(width / 2, 22, "La Faille Noire", { ...UI_FONT, fontSize: "18px" })
+    const title = this.add
+      .text(0, 22, "La Faille Noire", { ...UI_FONT, fontSize: "18px" })
       .setOrigin(0.5);
-    this.add
+    const loot = this.add
       .text(
-        width / 2,
+        0,
         44,
         `Butin au Sanctuaire : ${this.save.seve} Sève · ${this.save.eclat} Éclats purifiés`,
         { ...HINT_FONT, color: "#FFD23F" },
       )
       .setOrigin(0.5);
-
-    const total = TERRITORY_ORDER.length * CARD.w + (TERRITORY_ORDER.length - 1) * CARD.gap;
-    TERRITORY_ORDER.forEach((t, i) =>
-      this.addCard(t, width / 2 - total / 2 + i * (CARD.w + CARD.gap)),
-    );
+    TERRITORY_ORDER.forEach((t) => this.addCard(t));
     this.frame = this.add.graphics();
-    this.add
-      .text(
-        width - 8,
-        height - 6,
-        "← → : choisir · Entrée : entrer dans la Faille · TAB : Sanctuaire",
-        HINT_FONT,
-      )
+    const hint = this.add
+      .text(0, 0, "← → : choisir · Entrée : entrer dans la Faille · TAB : Sanctuaire", HINT_FONT)
       .setOrigin(1, 1);
+    const total = TERRITORY_ORDER.length * CARD.w + (TERRITORY_ORDER.length - 1) * CARD.gap;
+    onResize(this, () => {
+      const { width, height } = this.scale;
+      title.setX(width / 2);
+      loot.setX(width / 2);
+      hint.setPosition(width - 8, height - 6);
+      this.cards.forEach((c, i) => c.setX(width / 2 - total / 2 + i * (CARD.w + CARD.gap)));
+    });
 
     const kb = this.input.keyboard!;
     const E = Phaser.Input.Keyboard.Events;
@@ -116,11 +117,11 @@ export class MapScene extends Phaser.Scene {
     return this.admin || isUnlocked(this.save, t);
   }
 
-  private addCard(t: TerritoryId, x: number): void {
+  private addCard(t: TerritoryId): void {
     const m = TERRITORIES[t];
     const open = this.open(t);
     const freed = this.save.liberated.includes(t);
-    const c = this.add.container(x, CARD.y);
+    const c = this.add.container(0, CARD.y);
     const bg = this.add.graphics();
     const tone = Phaser.Display.Color.IntegerToColor(m.color);
     const dark = open ? tone.clone().darken(45).color : 0x1a1229;

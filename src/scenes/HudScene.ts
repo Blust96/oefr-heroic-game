@@ -67,12 +67,8 @@ export class HudScene extends Phaser.Scene {
     this.bars = this.add.graphics();
     this.text = this.add.text(8, 6, "", UI_FONT);
     this.status = this.add.text(8, 34, "", { ...UI_FONT, fontSize: "8px", color: "#FFD23F" });
-    this.bossName = this.add
-      .text(0, 0, "", { ...UI_FONT, fontSize: "8px" })
-      .setOrigin(0.5, 1);
-    this.orderText = this.add
-      .text(0, 0, "", { ...HINT_FONT, color: "#F0FFFF" })
-      .setOrigin(1, 0);
+    this.bossName = this.add.text(0, 0, "", { ...UI_FONT, fontSize: "8px" }).setOrigin(0.5, 1);
+    this.orderText = this.add.text(0, 0, "", { ...HINT_FONT, color: "#F0FFFF" }).setOrigin(1, 0);
     this.banner = this.add
       .text(0, 0, "", {
         ...UI_FONT,
