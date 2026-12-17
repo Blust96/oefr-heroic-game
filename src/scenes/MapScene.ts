@@ -3,6 +3,7 @@ import { COMPANIONS } from "../faille/companions";
 import { TOOLS } from "../faille/tools";
 import { onResize } from "../layout";
 import { isUnlocked, loadSave, urlFlags, type Save } from "../progress";
+import { playSfx } from "../sfx";
 import { FX } from "../sprites";
 import {
   TERRITORIES,
@@ -94,6 +95,7 @@ export class MapScene extends Phaser.Scene {
     const E = Phaser.Input.Keyboard.Events;
     const move = (d: number) => {
       this.selected = Phaser.Math.Wrap(this.selected + d, 0, TERRITORY_ORDER.length);
+      playSfx(this, "ui-click");
     };
     for (const k of ["LEFT", "Q", "A"]) kb.on(E.KEY_DOWN + k, () => move(-1));
     for (const k of ["RIGHT", "D"]) kb.on(E.KEY_DOWN + k, () => move(1));
@@ -208,7 +210,10 @@ export class MapScene extends Phaser.Scene {
       new Phaser.Geom.Rectangle(CARD.w / 2, CARD.h / 2, CARD.w, CARD.h),
       Phaser.Geom.Rectangle.Contains,
     );
-    c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => (this.selected = i));
+    c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => {
+      if (this.selected !== i) playSfx(this, "ui-click");
+      this.selected = i;
+    });
     c.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
       if (this.selected === i) this.enter(t);
       this.selected = i;
@@ -219,8 +224,10 @@ export class MapScene extends Phaser.Scene {
   private enter(t: TerritoryId): void {
     if (!this.open(t)) {
       this.cameras.main.shake(120, 0.004);
+      playSfx(this, "ui-deny");
       return;
     }
+    playSfx(this, "ui-confirm");
     this.cameras.main.fadeOut(400, 16, 0, 48);
     this.time.delayedCall(420, () => this.scene.start("Game", { territory: t }));
   }

@@ -38,6 +38,8 @@ export interface TouchBinding {
   onTap?: () => void;
   buttons?: () => TouchButton[];
   onButton?: (id: string) => void;
+  /** Taps on another scene's button (the HUD sound button) are left to it. */
+  ignore?: (x: number, y: number) => boolean;
 }
 
 /** A stick with a fixed base, so the controls stay where the thumbs expect them. */
@@ -168,6 +170,7 @@ export class TouchScene extends Phaser.Scene {
     if (!p.wasTouch) return;
     this.usingTouch = true;
     if (this.onFullButton(p.x, p.y)) return;
+    if (this.binding?.ignore?.(p.x, p.y)) return;
     if (this.binding && this.buttonRect(SWAP_SLOT).contains(p.x, p.y)) {
       this.binding.onSwap();
       return;

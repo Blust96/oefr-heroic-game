@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import type { PickupKind } from "../sprites";
 import { onResize } from "../layout";
+import { cycleVolume, playSfx } from "../sfx";
 import type { ToolId } from "../territories";
 import { HINT_FONT, UI_FONT } from "../ui";
 
@@ -34,6 +35,8 @@ export interface HudState {
 }
 
 const SLOT = 20;
+/** The sound button, right of the Graine-Lumière bar (clear of the touch buttons on the right). */
+const SOUND_BUTTON = { x: 184, y: 18, w: 18, h: 14 };
 
 // Runs on top of the Faille Noire, on its own camera, so the world camera's
 // filters (bloom, grade, vignette) never blur the interface.
@@ -51,6 +54,7 @@ export class HudScene extends Phaser.Scene {
   private choice: Phaser.GameObjects.Container | null = null;
   private fiche: Phaser.GameObjects.Container | null = null;
   private pending: [string, number] | null = null;
+  private soundRect = new Phaser.Geom.Rectangle();
 
   constructor() {
     super("Hud");
@@ -65,6 +69,11 @@ export class HudScene extends Phaser.Scene {
     this.keys = [];
     this.choice = this.fiche = null;
     this.bars = this.add.graphics();
+    const sound = this.add
+      .zone(0, 0, SOUND_BUTTON.w, SOUND_BUTTON.h)
+      .setOrigin(0)
+      .setInteractive({ useHandCursor: true });
+    sound.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => cycleVolume(this));
     this.text = this.add.text(8, 6, "", UI_FONT);
     this.status = this.add.text(8, 34, "", { ...UI_FONT, fontSize: "8px", color: "#FFD23F" });
     this.bossName = this.add.text(0, 0, "", { ...UI_FONT, fontSize: "8px" }).setOrigin(0.5, 1);
@@ -82,11 +91,13 @@ export class HudScene extends Phaser.Scene {
       .text(
         0,
         0,
-        "ZQSD : bouger · clic : tirer · 1-6 : outils · Espace : assaut · C : consigne · TAB : Sanctuaire",
+        "ZQSD : bouger · clic : tirer · 1-6 : outils · Espace : assaut · C : consigne · M : son · TAB : Sanctuaire",
         HINT_FONT,
       )
       .setOrigin(1, 1);
     onResize(this, () => {
+      this.soundRect.setTo(SOUND_BUTTON.x, SOUND_BUTTON.y, SOUND_BUTTON.w, SOUND_BUTTON.h);
+      sound.setPosition(this.soundRect.x, this.soundRect.y);
       this.bossName.setPosition(this.scale.width / 2, 30);
       this.orderText.setPosition(this.scale.width - 8, 34);
       this.choice?.setPosition(this.scale.width / 2, this.scale.height / 2);
@@ -94,6 +105,11 @@ export class HudScene extends Phaser.Scene {
       this.hint.setPosition(this.scale.width - 8, this.scale.height - 6);
     });
     if (this.pending) this.showBanner(...this.pending);
+  }
+
+  /** True over the sound button, so the click doesn't also fire the Lance-Graines. */
+  onButton(x: number, y: number): boolean {
+    return this.sys.isActive() && this.soundRect.contains(x, y);
   }
 
   showBanner(text: string, hideAfter = 2200): void {
@@ -134,7 +150,10 @@ export class HudScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setInteractive({ useHandCursor: true });
       btn.on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => onPick(i));
-      btn.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => btn.setColor("#FFD23F"));
+      btn.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => {
+        btn.setColor("#FFD23F");
+        playSfx(this, "ui-click");
+      });
       btn.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => btn.setColor("#F0FFFF"));
       c.add(btn);
     });
@@ -217,6 +236,8 @@ export class HudScene extends Phaser.Scene {
     if (low && Math.floor(this.time.now / 250) % 2)
       g.lineStyle(1, 0xff3e68).strokeRect(x0, 21, w + 2, 9);
 
+    this.drawSoundButton(g);
+
     // boss bar, top centre
     this.bossName.setText(s.boss?.name ?? "");
     if (s.boss) {
@@ -254,6 +275,36 @@ export class HudScene extends Phaser.Scene {
       const full = s.assault >= 1;
       const pulse = full && Math.floor(this.time.now / 200) % 2;
       g.fillStyle(pulse ? 0xfff4b0 : 0xffd23f).fillRect(ax + 1, ay + 1, (total - 4) * s.assault, 2);
+    }
+  }
+
+  /** A speaker: two waves at full volume, one at half, a cross when muted. */
+  private drawSoundButton(g: Phaser.GameObjects.Graphics): void {
+    const { x, y, width: w, height: h } = this.soundRect;
+    g.fillStyle(0x100030, 0.8).fillRect(x, y, w, h);
+    g.lineStyle(1, 0x5e4d7d).strokeRect(x, y, w, h);
+    const cx = x + 5;
+    const cy = y + h / 2;
+    g.fillStyle(0xf0ffff).fillRect(cx - 2, cy - 2, 3, 4);
+    g.fillTriangle(cx, cy - 2, cx + 4, cy - 5, cx + 4, cy + 5).fillTriangle(
+      cx,
+      cy - 2,
+      cx + 4,
+      cy + 5,
+      cx,
+      cy + 2,
+    );
+    if (this.sound.mute) {
+      g.lineStyle(1, 0xff3e68).lineBetween(cx + 6, cy - 3, cx + 11, cy + 3);
+      g.lineBetween(cx + 6, cy + 3, cx + 11, cy - 3);
+      return;
+    }
+    const waves = this.sound.volume >= 1 ? 2 : 1;
+    g.lineStyle(1, 0xffd23f);
+    for (let i = 0; i < waves; i++) {
+      g.beginPath();
+      g.arc(cx + 4, cy, 3 + i * 3, -0.9, 0.9);
+      g.strokePath();
     }
   }
 
