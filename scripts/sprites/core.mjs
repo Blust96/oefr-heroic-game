@@ -346,3 +346,26 @@ export function sheet(frames, cols) {
   img.cols = cols;
   return img;
 }
+
+// Palette swap: a copy of `img` (and of its frames, for sheets) where every
+// pixel of colour `from` becomes `to`. Pairs: [[from, to], ...], alpha kept.
+// Lets a territory reskin a shared sheet (walls, floor) without redrawing it.
+const rgbKey = (c) => (c[0] << 16) | (c[1] << 8) | c[2];
+
+export function recolor(img, pairs) {
+  const map = new Map(pairs.map(([a, b]) => [rgbKey(a), b]));
+  const swap = (src) => {
+    const out = new Img(src.w, src.h);
+    out.d.set(src.d);
+    for (let i = 0; i < out.d.length; i += 4) {
+      const to = map.get((out.d[i] << 16) | (out.d[i + 1] << 8) | out.d[i + 2]);
+      if (!to || out.d[i + 3] === 0) continue;
+      out.d[i] = to[0];
+      out.d[i + 1] = to[1];
+      out.d[i + 2] = to[2];
+    }
+    if (src.nmode) out.nmode = src.nmode;
+    return out;
+  };
+  return img.frames ? sheet(img.frames.map(swap), img.cols) : swap(img);
+}

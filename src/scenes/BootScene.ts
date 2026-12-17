@@ -1,4 +1,6 @@
 import Phaser from "phaser";
+import { TERRITORY_ANIMS } from "../faille/arenas";
+import { urlFlags } from "../progress";
 import { createAnimations, loadSprites } from "../sprites";
 
 export class BootScene extends Phaser.Scene {
@@ -11,12 +13,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    createAnimations(this.anims);
-    // ?scene=Sanctuary opens the village directly (handy while iterating on art)
+    createAnimations(this.anims, TERRITORY_ANIMS);
+    // ?scene=Sanctuary opens the village directly, ?territory=<id> a territory
+    // (handy while iterating on art); otherwise the map of the Faille Noire
+    const q = new URLSearchParams(window.location.search);
     const start =
-      new URLSearchParams(window.location.search).get("scene") === "Sanctuary"
-        ? "Sanctuary"
-        : "Game";
+      q.get("scene") === "Sanctuary" ? "Sanctuary" : urlFlags().territory ? "Game" : "Map";
     // the touch overlay outlives every scene switch, scenes bind to it
     this.scene.launch("Touch");
     this.scene.start(start);

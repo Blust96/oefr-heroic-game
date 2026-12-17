@@ -130,7 +130,7 @@ export class SanctuaryScene extends Phaser.Scene {
 
     this.keys = createMoveKeys(this);
     const kb = this.input.keyboard!;
-    kb.on(Phaser.Input.Keyboard.Events.KEY_DOWN + "TAB", () => this.scene.start("Game"));
+    kb.on(Phaser.Input.Keyboard.Events.KEY_DOWN + "TAB", () => this.scene.start("Map"));
     kb.on(Phaser.Input.Keyboard.Events.KEY_DOWN + "T", () =>
       this.tree.setFrame(String(this.tree.frame.name) === "0" ? 1 : 0),
     );
@@ -141,7 +141,7 @@ export class SanctuaryScene extends Phaser.Scene {
     const touchBinding: TouchBinding = {
       swapLabel: "Faille Noire",
       aim: false,
-      onSwap: () => this.scene.start("Game"),
+      onSwap: () => this.scene.start("Map"),
     };
     this.touch.bind(touchBinding);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.touch.unbind(touchBinding));

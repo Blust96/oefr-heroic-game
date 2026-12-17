@@ -15,6 +15,19 @@ const STICK = {
 const BUTTON = { w: 74, h: 18, margin: 6 };
 const SWAP_SLOT = 0;
 const FULL_SLOT = 1;
+// Arm buttons: a column at the right edge under those, at least a finger wide on a phone
+const ARM = { r: 12, big: 15, gap: 4, top: 32, margin: 8 };
+
+/** A round button on the right edge (an arm, the Assaut d'équipe...). */
+export interface TouchButton {
+  id: string;
+  /** Texture drawn inside, or a short label. */
+  icon?: string;
+  label?: string;
+  /** Recharge 0..1: the ring fills up, the button lights at 1. */
+  ready: number;
+  big?: boolean;
+}
 
 export interface TouchBinding {
   swapLabel: string;
@@ -23,6 +36,8 @@ export interface TouchBinding {
   onSwap: () => void;
   /** Any tap outside the swap button, used to restart after a game over. */
   onTap?: () => void;
+  buttons?: () => TouchButton[];
+  onButton?: (id: string) => void;
 }
 
 /** A stick with a fixed base, so the controls stay where the thumbs expect them. */
@@ -69,6 +84,8 @@ export class TouchScene extends Phaser.Scene {
   private gfx!: Phaser.GameObjects.Graphics;
   private swapText!: Phaser.GameObjects.Text;
   private fullText!: Phaser.GameObjects.Text;
+  private buttonIcons: Phaser.GameObjects.Image[] = [];
+  private buttonLabels: Phaser.GameObjects.Text[] = [];
   private readonly moveOut = new Phaser.Math.Vector2();
   private readonly aimOut = new Phaser.Math.Vector2();
 
@@ -114,6 +131,8 @@ export class TouchScene extends Phaser.Scene {
     this.moveStick = new Stick();
     this.aimStick = new Stick();
     this.gfx = this.add.graphics();
+    this.buttonIcons = [];
+    this.buttonLabels = [];
     const label = { ...HINT_FONT, color: "#F0FFFF" };
     this.swapText = this.add.text(0, 0, this.binding?.swapLabel ?? "", label).setOrigin(0.5);
     this.fullText = this.add.text(0, 0, "", label).setOrigin(0.5);
@@ -153,10 +172,35 @@ export class TouchScene extends Phaser.Scene {
       this.binding.onSwap();
       return;
     }
+    const hit = this.buttonAt(p.x, p.y);
+    if (hit) {
+      this.binding?.onButton?.(hit);
+      return;
+    }
     this.binding?.onTap?.();
     const aims = this.binding?.aim && p.x >= this.scale.width / 2;
     const stick = aims ? this.aimStick : this.moveStick;
     if (!stick.held) stick.grab(p);
+  }
+
+  /** Centres of the arm buttons, top to bottom along the right edge, above the aim stick. */
+  private buttonLayout(): [TouchButton, number, number][] {
+    const list = (this.usingTouch && this.binding?.buttons?.()) || [];
+    let y = ARM.top;
+    return list.map((b) => {
+      const r = b.big ? ARM.big : ARM.r;
+      const at: [TouchButton, number, number] = [b, this.scale.width - ARM.margin - ARM.big, y + r];
+      y += r * 2 + ARM.gap;
+      return at;
+    });
+  }
+
+  private buttonAt(x: number, y: number): string | null {
+    for (const [b, bx, by] of this.buttonLayout()) {
+      const r = (b.big ? ARM.big : ARM.r) + 3;
+      if (Phaser.Math.Distance.Between(x, y, bx, by) <= r) return b.id;
+    }
+    return null;
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
@@ -181,7 +225,10 @@ export class TouchScene extends Phaser.Scene {
     const full = show && this.scale.fullscreen.available;
     this.swapText.setVisible(show);
     this.fullText.setVisible(full);
-    if (!show) return;
+    if (!show) {
+      for (const o of [...this.buttonIcons, ...this.buttonLabels]) o.setVisible(false);
+      return;
+    }
 
     this.layout();
     this.drawStick(g, this.moveStick, 0xf0ffff);
@@ -193,6 +240,44 @@ export class TouchScene extends Phaser.Scene {
       g.fillStyle(0x100030, 0.6).fillRoundedRect(r.x, r.y, r.width, r.height, 4);
       g.lineStyle(1, 0xa49fc8, 0.8).strokeRoundedRect(r.x, r.y, r.width, r.height, 4);
     }
+    this.drawButtons(g);
+  }
+
+  private drawButtons(g: Phaser.GameObjects.Graphics): void {
+    const laid = this.buttonLayout();
+    while (this.buttonIcons.length < laid.length) {
+      this.buttonIcons.push(this.add.image(0, 0, "tool-lance"));
+      this.buttonLabels.push(
+        this.add.text(0, 0, "", { ...HINT_FONT, color: "#F0FFFF" }).setOrigin(0.5),
+      );
+    }
+    this.buttonIcons.forEach((img, i) => {
+      const at = laid[i];
+      const label = this.buttonLabels[i]!;
+      img.setVisible(Boolean(at?.[0].icon));
+      label.setVisible(Boolean(at?.[0].label));
+      if (!at) return;
+      const [b, x, y] = at;
+      const r = b.big ? ARM.big : ARM.r;
+      const ready = b.ready >= 1;
+      g.fillStyle(0x100030, 0.6).fillCircle(x, y, r);
+      g.lineStyle(2, 0x5e4d7d, 0.8).strokeCircle(x, y, r);
+      // the ring fills clockwise as the arm recharges
+      g.lineStyle(2, ready ? 0xffd23f : 0xa49fc8, 0.9);
+      g.beginPath();
+      g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, b.ready));
+      g.strokePath();
+      if (b.icon)
+        img
+          .setTexture(b.icon)
+          .setPosition(x, y)
+          .setAlpha(ready ? 1 : 0.45);
+      if (b.label)
+        label
+          .setText(b.label)
+          .setPosition(x, y)
+          .setAlpha(ready ? 1 : 0.6);
+    });
   }
 
   /** Pins the sticks and the buttons to the screen corners, which move on resize. */

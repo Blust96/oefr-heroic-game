@@ -48,6 +48,11 @@ import {
   windmill,
 } from "./sprites/scenery.mjs";
 import { tile, TILES, villageWallsSheet, wallsSheet } from "./sprites/tiles.mjs";
+import { arrosoirIcon, lanceIcon } from "./sprites/tools.mjs";
+import { SHEETS as BRUMES } from "./sprites/brumes.mjs";
+import { SHEETS as CENDRES } from "./sprites/cendres.mjs";
+import { SHEETS as GOUDRON } from "./sprites/goudron.mjs";
+import { SHEETS as ROUILLE } from "./sprites/rouille.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "public/assets/sprites");
@@ -133,7 +138,20 @@ const SHEETS = {
     "blob-shadow": { img: blobShadow(), frame: [32, 16] },
     gradient: { img: gradient(), frame: [8, 32] },
   },
+  tools: {
+    "tool-lance": { img: lanceIcon(), frame: [16, 16] },
+    "tool-arrosoir": { img: arrosoirIcon(), frame: [16, 16] },
+  },
 };
+
+// Each territory of the Faille Noire draws its own sheets (scripts/sprites/<id>.mjs)
+for (const territory of [GOUDRON, BRUMES, CENDRES, ROUILLE]) {
+  for (const [type, group] of Object.entries(territory)) {
+    for (const key of Object.keys(group))
+      if (Object.values(SHEETS).some((g) => key in g)) throw new Error(`duplicate sheet ${key}`);
+    SHEETS[type] = { ...SHEETS[type], ...group };
+  }
+}
 
 // Start from an empty folder, so sheets that were removed don't linger
 rmSync(OUT, { recursive: true, force: true });

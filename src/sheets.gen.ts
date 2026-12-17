@@ -38,6 +38,17 @@ export const SHEETS = {
   flame: ["fx", 16, 16, false],
   "blob-shadow": ["fx", 32, 16, false],
   gradient: ["fx", 8, 32, false],
+  "tool-lance": ["tools", 16, 16, false],
+  "tool-arrosoir": ["tools", 16, 16, false],
+  "tool-cle": ["tools", 16, 16, false],
+  "tool-bouclier": ["tools", 16, 16, false],
+  "tool-lanterne": ["tools", 16, 16, false],
+  "tool-souffle": ["tools", 16, 16, false],
+  "tool-filet": ["tools", 16, 16, false],
+  sol: ["companions", 24, 24, true],
+  methis: ["companions", 24, 24, true],
+  tiede: ["companions", 24, 24, true],
+  ondine: ["companions", 24, 24, true],
 } as const;
 
 export type SheetKey = keyof typeof SHEETS;

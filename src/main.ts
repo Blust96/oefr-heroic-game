@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { BootScene } from "./scenes/BootScene";
 import { GameScene } from "./scenes/GameScene";
 import { HudScene } from "./scenes/HudScene";
+import { MapScene } from "./scenes/MapScene";
 import { SanctuaryScene } from "./scenes/SanctuaryScene";
 import { TouchScene } from "./scenes/TouchScene";
 
@@ -30,7 +31,7 @@ const config: Phaser.Types.Core.GameConfig = {
   },
   // two thumbs on the twin sticks, plus a spare for the swap button
   input: { activePointers: 3 },
-  scene: [BootScene, GameScene, SanctuaryScene, HudScene, TouchScene],
+  scene: [BootScene, MapScene, GameScene, SanctuaryScene, HudScene, TouchScene],
 };
 
 export default new Phaser.Game(config);

@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import type { AnimDef } from "./faille/types";
 import { SHEETS } from "./sheets.gen";
 
 // Spritesheets drawn by scripts/generate-sprites.mjs (`pnpm sprites`), sorted
@@ -118,8 +119,6 @@ export function loadSprites(scene: Phaser.Scene): void {
   scene.load.setPath();
 }
 
-type AnimDef = [key: string, texture: string, frames: number[], frameRate: number, repeat: number];
-
 const range = (start: number, end: number) =>
   Array.from({ length: end - start + 1 }, (_, i) => start + i);
 
@@ -171,8 +170,12 @@ const ANIMS: AnimDef[] = [
   ["flame", "flame", [0, 1, 2, 3, 2, 1], 12, -1],
 ];
 
-export function createAnimations(anims: Phaser.Animations.AnimationManager): void {
-  for (const [key, texture, frames, frameRate, repeat] of ANIMS) {
+/** The shared animations, plus those of the territories' own sheets. */
+export function createAnimations(
+  anims: Phaser.Animations.AnimationManager,
+  extra: AnimDef[],
+): void {
+  for (const [key, texture, frames, frameRate, repeat] of [...ANIMS, ...extra]) {
     if (anims.exists(key)) continue;
     anims.create({
       key,

@@ -11,12 +11,15 @@ This project uses **Phaser 4**, not Phaser 3. Many Phaser 3 APIs (`preFX`, `post
 
 ## Project layout
 
-- `src/scenes/`: one class per Scene. `Boot` loads assets and anims, `Game` (La Faille Noire), `Sanctuary` (the village), `Hud` (UI on its own camera, launched by `Game`).
-- `src/arena.ts`: builds the Faille Noire level. Level code lives outside the Scene, which keeps the game rules.
+- `src/scenes/`: one class per Scene. `Boot` loads assets and anims, `Map` (the territories of the Faille Noire), `Game` (a territory's 20 waves), `Sanctuary` (the village), `Hud` (UI on its own camera, launched by `Game`), `Touch` (mobile controls).
+- `src/territories.ts`: the four territories, the arms they unlock and their companion. `src/progress.ts`: the save and the URL test switches.
+- `src/faille/`: what plugs into `Game`, through the `Faille` interface in `types.ts`. The Scene keeps the game rules.
+  - `arenas/<territory>.ts`: the room, its trap and its waves (`room.ts` builds walls and floor from an ASCII map, `waves.ts` the scenario's wave order).
+  - `enemies/<family>.ts`: each fossil family's monsters and bosses. `tools/<arm>.ts`: Constantine's arms. `companions/<id>.ts`: the purified champions (`companion.ts` is their shared AI).
 - `src/fx/`: rendering helpers. `render.ts` (`isWebGL`, `lit`, `addCameraFx`), `shaders.ts` (GLSL objects and the grade filter), `shadows.ts` (blob shadows).
 - `src/autotile.ts`: 3/4-view wall tops and contact shadows, shared by the arena and the village.
 - `src/sprites.ts`: loading, frame constants and animations. `src/input.ts`: movement keys. `src/ui.ts`: text styles.
-- Open the village directly with `?scene=Sanctuary`.
+- Open the village directly with `?scene=Sanctuary`, a territory with `?territory=cendres&wave=11`, and add `&admin` for every arm and companion, invincibility and N to skip a wave.
 
 ## Good practice
 
@@ -61,7 +64,7 @@ This project uses **Phaser 4**, not Phaser 3. Many Phaser 3 APIs (`preFX`, `post
 
 ## Sprites
 
-All art is drawn in code: `scripts/sprites/<type>.mjs` (characters, enemies, combat, tiles, props, scenery, fx) draws it, and `scripts/generate-sprites.mjs` lists every sheet.
+All art is drawn in code: `scripts/sprites/<type>.mjs` (characters, enemies, combat, tiles, props, scenery, fx, tools) draws it, and `scripts/generate-sprites.mjs` lists every sheet. Each territory draws its own sheets in `scripts/sprites/<territory>.mjs` (its room, monsters, companion and arm icons), merged into the table; `recolor` in `core.mjs` reskins a shared sheet.
 
 - `pnpm sprites` writes `public/assets/sprites/<type>/<key>.png` (plus `<key>_n.png` normal maps), `src/sheets.gen.ts` (the table the game loads) and `resources/sprites-preview.png`. Never edit these outputs by hand.
 - Frame indexes (`TILE`, `WALL`, `DECOR`, ...) live in `src/sprites.ts` and must follow the frame order in the generator.

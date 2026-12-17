@@ -1,11 +1,14 @@
 import Phaser from "phaser";
-import { addCap, addContactShadows } from "./autotile";
-import { isWebGL, lit } from "./fx/render";
-import { addFog, addTarPool } from "./fx/shaders";
-import { DECOR, FX, PROP, TILE, TILE_SIZE as T, WALL } from "./sprites";
+import { isWebGL, lit } from "../../fx/render";
+import { addFog, addTarPool } from "../../fx/shaders";
+import { DECOR, FX, PROP, TILE, TILE_SIZE as T } from "../../sprites";
+import type { Arena, GroundZone, TerritoryDef } from "../types";
+import { standardWave } from "../waves";
+import { buildRoom } from "./room";
 
-// La Faille Noire in 3/4 view, after Enter the Gungeon's rooms: tall brick faces
-// under dark wall caps, pillars to hide behind, torches, and a rift that breathes.
+// Marais de Goudron (Pétrole). For now the Faille Noire's first room, after
+// Enter the Gungeon's: tall brick faces under dark wall caps, pillars to hide
+// behind, torches, tar pools, and a rift that breathes.
 //
 //   # wall mass (cap)   f face, 2 tiles tall   s face, 1 tile (pillars)   . floor
 const MAP = [
@@ -29,17 +32,8 @@ const MAP = [
   "##########################",
 ];
 
-const COLS = MAP[0]!.length;
-const ROWS = MAP.length;
 /** Where the Graine-Lumière stands (centre of the dais). */
-export const SEED_POS = { x: 13 * T, y: 10.2 * T };
-
-export interface SlowZone {
-  x: number;
-  y: number;
-  rx: number;
-  ry: number;
-}
+const SEED_POS = { x: 13 * T, y: 10.2 * T };
 
 interface Torch {
   light: Phaser.GameObjects.Light | null;
@@ -48,134 +42,28 @@ interface Torch {
   seed: number;
 }
 
-export interface Arena {
-  solids: Phaser.Physics.Arcade.StaticGroup;
-  width: number;
-  height: number;
-  /** Walkable interior (feet positions). */
-  floor: Phaser.Geom.Rectangle;
-  /** Ellipses of tar that slow Constantine down. */
-  slowZones: SlowZone[];
-  /** True when (x, y) is open floor, away from walls and props. */
-  isOpen(x: number, y: number): boolean;
-  update(time: number): void;
-}
-
-const cell = (c: number, r: number): string => MAP[r]?.[c] ?? "#";
-const isWall = (c: number, r: number): boolean => cell(c, r) === "#";
-const isFace = (c: number, r: number): boolean => cell(c, r) === "f" || cell(c, r) === "s";
-const isSolid = (c: number, r: number): boolean => cell(c, r) !== ".";
-
-/** Y of the foot of the wall block that contains (c, r): its draw depth. */
-function blockBottom(c: number, r: number): number {
-  let row = r;
-  while (row < ROWS && isSolid(c, row)) row++;
-  return row * T;
-}
-
-export function buildArena(scene: Phaser.Scene): Arena {
+export function buildGoudronArena(scene: Phaser.Scene): Arena {
   const webgl = isWebGL(scene);
   const rnd = new Phaser.Math.RandomDataGenerator(["faille-noire-3d"]);
-  const solids = scene.physics.add.staticGroup();
-  const blocked: Phaser.Geom.Rectangle[] = [];
-
-  // --- Floor ---------------------------------------------------------------
-  const floorFrames: [number, number][] = [
-    [TILE.floor, 30],
-    [TILE.floorB, 30],
-    [TILE.floorC, 24],
-    [TILE.floorBig, 7],
-    [TILE.floorCrack, 4],
-    [TILE.floorLichen, 3],
-    [TILE.floorTar, 2],
-    [TILE.vent, 0.35],
-    [TILE.floorDrain, 0.25],
-  ];
-  const totalW = floorFrames.reduce((s, [, w]) => s + w, 0);
-  const vents: [number, number][] = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      if (cell(c, r) !== ".") continue;
-      let roll = rnd.frac() * totalW;
-      let frame: number = TILE.floor;
-      for (const [f, w] of floorFrames) {
-        if ((roll -= w) < 0) {
-          frame = f;
-          break;
-        }
-      }
-      if (frame === TILE.vent || frame === TILE.floorDrain) vents.push([c * T + 16, r * T + 16]);
-      lit(
-        scene.add
-          .image(c * T, r * T, "tiles", frame)
-          .setOrigin(0)
-          .setDepth(0),
-      );
-    }
-  }
-
-  // --- Walls: caps, faces, inner-corner nubs, contact shadows --------------
-  const faceRuns: { c: number; r: number; v: number; level: number }[] = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const ch = cell(c, r);
-      const depth = blockBottom(c, r) + 2;
-      if (ch === "#") {
-        addCap(scene, "walls", WALL.cap, WALL.nub, c, r, isWall, depth);
-      } else if (isFace(c, r)) {
-        const roll = rnd.frac();
-        let frame: number;
-        if (ch === "s") {
-          frame = WALL.faceSingle + (roll < 0.15 ? 2 : roll < 0.27 ? 3 : rnd.between(0, 1));
-        } else {
-          const level = isWall(c, r - 1) ? 0 : 1;
-          const v = roll < 0.08 ? 3 : roll < 0.15 ? 4 : roll < 0.24 ? 5 : rnd.between(0, 2);
-          frame = (level ? WALL.faceBottom : WALL.faceTop) + v;
-          faceRuns.push({ c, r, v, level });
-        }
-        lit(
-          scene.add
-            .image(c * T, r * T, "walls", frame)
-            .setOrigin(0)
-            .setDepth(depth),
-        );
-      }
-      // floor darkens at the foot of walls (light can't reach under the overhang)
-      if (ch === ".")
-        addContactShadows(scene, c, r, {
-          north: isFace(c, r - 1) ? 0.8 : 0,
-          west: isSolid(c - 1, r) ? 0.45 : 0,
-          east: isSolid(c + 1, r) ? 0.45 : 0,
-        });
-    }
-  }
-
-  // Collision: one zone per horizontal run of solid cells. Caps facing the
-  // floor give 14 px so actors can tuck their feet behind the wall top.
-  for (let r = 0; r < ROWS; r++) {
-    let c = 0;
-    while (c < COLS) {
-      if (!isSolid(c, r)) {
-        c++;
-        continue;
-      }
-      const tuck = isWall(c, r) && cell(c, r - 1) === "." ? 14 : 0;
-      let end = c;
-      while (
-        end + 1 < COLS &&
-        isSolid(end + 1, r) &&
-        (isWall(end + 1, r) && cell(end + 1, r - 1) === "." ? 14 : 0) === tuck
-      )
-        end++;
-      const x = c * T;
-      const y = r * T + tuck;
-      const w = (end - c + 1) * T;
-      const h = T - tuck;
-      solids.add(scene.add.zone(x + w / 2, y + h / 2, w, h));
-      blocked.push(new Phaser.Geom.Rectangle(x, y, w, h));
-      c = end + 1;
-    }
-  }
+  const room = buildRoom(scene, {
+    map: MAP,
+    rnd,
+    floorSheet: "tiles",
+    floorFrames: [
+      [TILE.floor, 30],
+      [TILE.floorB, 30],
+      [TILE.floorC, 24],
+      [TILE.floorBig, 7],
+      [TILE.floorCrack, 4],
+      [TILE.floorLichen, 3],
+      [TILE.floorTar, 2],
+      [TILE.vent, 0.35],
+      [TILE.floorDrain, 0.25],
+    ],
+    wallSheet: "walls",
+  });
+  const { solids, faceRuns } = room;
+  const vents = [...room.cellsWith(TILE.vent), ...room.cellsWith(TILE.floorDrain)];
 
   // --- Decor on the north wall ----------------------------------------------
   const torches: Torch[] = [];
@@ -308,8 +196,7 @@ export function buildArena(scene: Phaser.Scene): Arena {
         .setScale(solid ? 0.8 : 0.55, 0.6)
         .setDepth(shadowDepth);
     if (solid) {
-      solids.add(scene.add.zone(x, y - 4, 20, 10));
-      blocked.push(new Phaser.Geom.Rectangle(x - 10, y - 9, 20, 10));
+      room.addSolid(x, y - 4, 20, 10);
     }
     const glowing =
       frame === DECOR.mushroomsTeal ||
@@ -338,7 +225,7 @@ export function buildArena(scene: Phaser.Scene): Arena {
   }
 
   // --- Tar pools (shader) -------------------------------------------------
-  const slowZones: SlowZone[] = [];
+  const zones: GroundZone[] = [];
   const pools: [number, number, number, number][] = [
     [7.8 * T, 10.3 * T, 92, 44],
     [18.8 * T, 10.9 * T, 78, 38],
@@ -353,7 +240,7 @@ export function buildArena(scene: Phaser.Scene): Arena {
           .setScale(w / 26, h / 12)
           .setDepth(1.5),
       );
-    slowZones.push({ x, y, rx: w * 0.38, ry: h * 0.38 });
+    zones.push({ kind: "tar", x, y, rx: w * 0.38, ry: h * 0.38, slow: 0.55 });
     // oily bubbles popping on the surface
     scene.add
       .particles(x, y, "fx", {
@@ -371,9 +258,9 @@ export function buildArena(scene: Phaser.Scene): Arena {
   });
 
   // --- Ambient life -----------------------------------------------------------
-  const W = COLS * T;
-  const H = ROWS * T;
-  const floor = new Phaser.Geom.Rectangle(T, 3 * T, W - 2 * T, H - 4 * T);
+  const W = room.width;
+  const H = room.height;
+  const floor = room.floor;
 
   // dust motes hanging in the air, catching the light near torches
   const dust = scene.add
@@ -457,13 +344,6 @@ export function buildArena(scene: Phaser.Scene): Arena {
     }
   }
 
-  const isOpen = (x: number, y: number): boolean => {
-    const c = Math.floor(x / T);
-    const r = Math.floor(y / T);
-    if (cell(c, r) !== ".") return false;
-    return !blocked.some((b) => b.contains(x, y) || Phaser.Geom.Rectangle.Contains(b, x, y - 8));
-  };
-
   const update = (time: number): void => {
     for (const t of torches) {
       const n =
@@ -475,5 +355,31 @@ export function buildArena(scene: Phaser.Scene): Arena {
     }
   };
 
-  return { solids, width: W, height: H, floor, slowZones, isOpen, update };
+  return {
+    solids,
+    width: W,
+    height: H,
+    floor,
+    seedPos: SEED_POS,
+    zones,
+    isOpen: room.isOpen,
+    update,
+  };
 }
+
+export const GOUDRON: TerritoryDef = {
+  ambient: 0x6c6290,
+  anims: [
+    ["sol-idle", "sol", [0], 2, -1],
+    ["sol-run", "sol", [0, 1], 8, -1],
+  ],
+  buildArena: buildGoudronArena,
+  waves: (w) =>
+    standardWave(w, {
+      base: "visqueux",
+      second: "cracheur",
+      mini: "grosseFlaque",
+      champion: "grandGluant",
+      previous: [],
+    }),
+};
